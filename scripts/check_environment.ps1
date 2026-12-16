@@ -165,18 +165,27 @@ if ($sdkVer) { $sdkVer = $sdkVer.TrimEnd('\') }
 if ($sdkDir -and $sdkVer) {
     Write-Item "OK" "WindowsSDKVersion" $sdkVer
     Write-Item "INFO" "WindowsSdkDir" $sdkDir
-    $um = Join-Path $sdkDir "Include\$sdkVer\um"
-    $shared = Join-Path $sdkDir "Include\$sdkVer\shared"
+    # Headers can live in several SDK include folders; search all of them
+    # (the first version of this script looked in only one folder per header).
+    $includeRoot = Join-Path $sdkDir "Include\$sdkVer"
+    $includeFolders = @("um", "shared", "winrt", "ucrt", "cppwinrt")
     $lib = Join-Path $sdkDir "Lib\$sdkVer\um\x64"
+    foreach ($header in @("windows.h", "winsock2.h", "ioringapi.h", "ntioring_x.h", "evntrace.h", "sdkddkver.h")) {
+        $found = $null
+        foreach ($folder in $includeFolders) {
+            $candidate = Join-Path (Join-Path $includeRoot $folder) $header
+            if (Test-Path $candidate) { $found = $candidate; break }
+        }
+        if ($found) {
+            Write-Item "OK" $header $found
+        } else {
+            Write-Item "MISSING" $header ("not found in Include\$sdkVer\{" + ($includeFolders -join ",") + "}")
+        }
+    }
     foreach ($item in @(
-            @{ Name = "windows.h";     Path = (Join-Path $um "windows.h") },
-            @{ Name = "winsock2.h";    Path = (Join-Path $um "winsock2.h") },
-            @{ Name = "ioringapi.h";   Path = (Join-Path $um "ioringapi.h") },
-            @{ Name = "ntioring_x.h";  Path = (Join-Path $shared "ntioring_x.h") },
-            @{ Name = "evntrace.h";    Path = (Join-Path $um "evntrace.h") },
-            @{ Name = "sdkddkver.h";   Path = (Join-Path $shared "sdkddkver.h") },
             @{ Name = "kernel32.lib (x64)"; Path = (Join-Path $lib "kernel32.lib") },
-            @{ Name = "ws2_32.lib (x64)";   Path = (Join-Path $lib "ws2_32.lib") })) {
+            @{ Name = "ws2_32.lib (x64)";   Path = (Join-Path $lib "ws2_32.lib") },
+            @{ Name = "advapi32.lib (x64)"; Path = (Join-Path $lib "advapi32.lib") })) {
         if (Test-Path $item.Path) {
             Write-Item "OK" $item.Name $item.Path
         } else {
@@ -208,14 +217,22 @@ if ($null -ne $sessions) {
     $summary = "exit code $($sessions.ExitCode)"
     $joined = ($sessions.Output -join " ")
     if ($sessions.ExitCode -eq 0) {
-        $count = @($sessions.Output | Where-Object { $_ -match "\sTrace\s" }).Count
-        $summary += " - listing allowed; $count trace sessions visible"
+        $summary += " - listing allowed without elevation (raw output below)"
     } elseif ($joined -match "Access is denied|denied") {
         $summary += " - access denied without elevation (expected for a normal account)"
     } else {
         $summary += " - " + (First-Line $sessions "")
     }
     Write-Item $status "logman query -ets (read-only)" $summary
+    # Keep the first lines of the raw output as evidence (the session list's
+    # wording depends on the Windows display language, so it is not parsed).
+    $shown = 0
+    foreach ($line in $sessions.Output) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        Write-Report ("      | " + $line.TrimEnd())
+        $shown++
+        if ($shown -ge 15) { Write-Report "      | ..."; break }
+    }
 }
 Write-Report ""
 

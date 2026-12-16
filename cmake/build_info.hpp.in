@@ -1,0 +1,15 @@
+// GENERATED FILE - do not edit.
+// CMake creates build\generated\kernivex\build_info.hpp from cmake\build_info.hpp.in.
+#pragma once
+
+namespace kernivex::build_info {
+
+inline constexpr const char* kVersion = "@PROJECT_VERSION@";
+inline constexpr const char* kMilestone = "@KERNIVEX_MILESTONE@";
+inline constexpr const char* kBuildType = "@CMAKE_BUILD_TYPE@";
+inline constexpr const char* kCompilerId = "@CMAKE_CXX_COMPILER_ID@";
+inline constexpr const char* kCompilerVersion = "@CMAKE_CXX_COMPILER_VERSION@";
+inline constexpr const char* kTargetArchitecture = "@CMAKE_CXX_COMPILER_ARCHITECTURE_ID@";
+inline constexpr const char* kCMakeVersion = "@CMAKE_VERSION@";
+
+}  // namespace kernivex::build_info

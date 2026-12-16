@@ -4,8 +4,10 @@
 
 CSE323 Operating Systems project · native Windows · C++20 · MSVC · CMake/Ninja
 
-> **Status (M00, 16 December 2026): specification only.**
-> This repository currently holds documentation. **No implementation exists yet, and nothing has been built, run or verified on Windows.** Every feature described below is planned and **UNVERIFIED** until `docs/development_status.md` records real local evidence (build log, test output) for it.
+> **Status (M01 locally verified, 16 December 2026):**
+> - Build foundation works: MSVC x64 + CMake + Ninja build of `kernivex_bench.exe`, `kernivex_demo.exe`, `kernivex_tests.exe` and `capability_probe.exe`; **40/40 CTest tests passed**.
+> - Windows capabilities verified on the author's laptop: 8/8 required (standalone probe) and 11/11 core (integrated probe); I/O Ring read submission supported; ETW **unverified** (deferred to M19). See `docs/environment_report.md`.
+> - **No KERNIVEX runtime functionality exists yet** (protocol, transports, batching, migration, prediction, optimization: M02 onwards). Everything beyond M01 is planned and **UNVERIFIED**.
 
 ---
 
@@ -25,7 +27,9 @@ KERNIVEX is a reusable **user-space library** that helps **two cooperating Windo
 Items marked *(M00)* exist now. Everything else is planned and will appear in later milestones.
 
 ```
-CMakeLists.txt                 root build file (planned, M01)
+CMakeLists.txt                 root build file (M01)
+probes/                        standalone capability probe, verified locally (M01)
+scripts/check_environment.ps1  read-only environment check (M01)
 README.md                      this file (M00)
 .gitignore                     (M00)
 requirements.txt               Python packages for the dashboard (M00)
@@ -33,6 +37,7 @@ docs/                          specification and guides (M00)
   project_spec.md  proposal.md  architecture.md  requirements.md
   algorithms.md    migration_protocol.md  testing.md
   literature_review.md  beginner_guide.md  development_status.md
+  environment_report.md        verified environment and capabilities (M01)
   windows_api_reference.md     (planned, M02)
 include/kernivex/              public C++ headers (planned)
 src/                           library implementation (planned)
@@ -45,9 +50,9 @@ dashboard/                     Flask dashboard on localhost (planned)
 results/curated/               small curated evidence that IS committed (planned)
 ```
 
-## 4. Planned build and run commands (not usable until M01)
+## 4. Build and run commands
 
-These commands describe the *interface contract*. They will fail today because there is no source code yet.
+The build commands, `--help`, `--version` and `--probe-capabilities` work from M01 (verified locally). Benchmark runs, the demo, the Python tools and the dashboard arrive in later milestones; until then those commands are rejected or absent.
 
 ```powershell
 # In a 64-bit (x64) Visual Studio Developer PowerShell, from the repository root
@@ -57,9 +62,12 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 
 .\build\kernivex_bench.exe --help
-.\build\kernivex_bench.exe --mode drab --transport pipe --workload bursty --messages 100000 --size 256 --seed 1 --json
 .\build\kernivex_demo.exe --help
 
+.\build\kernivex_bench.exe --probe-capabilities
+.\build\capability_probe.exe
+
+# Planned (not implemented yet):
 python scripts\run_benchmarks.py --profile smoke --repeats 1
 python scripts\analyze_results.py --input results\raw --output results\curated
 python dashboard\app.py        # then open http://127.0.0.1:5000
@@ -80,6 +88,7 @@ The full command-line contract is in `docs/project_spec.md` §6.
 | `docs/testing.md` | Test plan, benchmark plan, baselines and ablations |
 | `docs/literature_review.md` | Verified references and the research-gap hypothesis |
 | `docs/beginner_guide.md` | Plain-English concepts and viva questions |
+| `docs/environment_report.md` | The laptop's verified toolchain and Windows capabilities |
 | `docs/development_status.md` | What is actually verified, with evidence |
 
 ## 6. Honesty and academic-integrity rules
