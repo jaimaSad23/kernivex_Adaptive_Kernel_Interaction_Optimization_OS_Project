@@ -4,10 +4,10 @@
 
 CSE323 Operating Systems project · native Windows · C++20 · MSVC · CMake/Ninja
 
-> **Status (M01 locally verified, 16 December 2026):**
-> - Build foundation works: MSVC x64 + CMake + Ninja build of `kernivex_bench.exe`, `kernivex_demo.exe`, `kernivex_tests.exe` and `capability_probe.exe`; **40/40 CTest tests passed**.
-> - Windows capabilities verified on the author's laptop: 8/8 required (standalone probe) and 11/11 core (integrated probe); I/O Ring read submission supported; ETW **unverified** (deferred to M19). See `docs/environment_report.md`.
-> - **No KERNIVEX runtime functionality exists yet** (protocol, transports, batching, migration, prediction, optimization: M02 onwards). Everything beyond M01 is planned and **UNVERIFIED**.
+> **Status (17 December 2026):**
+> - **M01 done** (locally verified, committed and pushed): MSVC x64 + CMake + Ninja build, 40/40 CTest tests, Windows capabilities verified (8/8 standalone, 11/11 integrated, I/O Ring read submission supported, ETW unverified). See `docs/environment_report.md`.
+> - **M02 locally verified on Windows (77/77 CTest tests, 17 Dec 2026); commit pending:** RAII owners for handles/sockets/views, QPC clock with overflow-safe conversions and a cross-process ordering test, structured errors, extended CLI parser, hardened JSON writer, stderr logging, and the ownership foundation for asynchronous I/O; 77 CTest tests passed; `docs/windows_api_reference.md`.
+> - **No KERNIVEX runtime functionality exists yet** (protocol, transports, batching, migration, prediction, optimization: M03 onwards).
 
 ---
 
@@ -38,7 +38,7 @@ docs/                          specification and guides (M00)
   algorithms.md    migration_protocol.md  testing.md
   literature_review.md  beginner_guide.md  development_status.md
   environment_report.md        verified environment and capabilities (M01)
-  windows_api_reference.md     (planned, M02)
+  windows_api_reference.md     Windows APIs used and planned (M02)
 include/kernivex/              public C++ headers (planned)
 src/                           library implementation (planned)
 apps/demo/                     log-processing demo -> build/kernivex_demo.exe (planned)
@@ -60,6 +60,7 @@ The build commands, `--help`, `--version` and `--probe-capabilities` work from M
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
+ctest --test-dir build -L m02 --output-on-failure   # only the M02 tests
 
 .\build\kernivex_bench.exe --help
 .\build\kernivex_demo.exe --help
@@ -89,6 +90,7 @@ The full command-line contract is in `docs/project_spec.md` §6.
 | `docs/literature_review.md` | Verified references and the research-gap hypothesis |
 | `docs/beginner_guide.md` | Plain-English concepts and viva questions |
 | `docs/environment_report.md` | The laptop's verified toolchain and Windows capabilities |
+| `docs/windows_api_reference.md` | Every Windows API used or planned, with ownership rules and Microsoft links |
 | `docs/development_status.md` | What is actually verified, with evidence |
 
 ## 6. Honesty and academic-integrity rules

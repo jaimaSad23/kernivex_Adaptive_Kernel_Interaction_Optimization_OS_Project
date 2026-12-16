@@ -1,0 +1,288 @@
+# KERNIVEX — Development Status
+
+This file is the **official record of what is verified**. A feature moves to PASS only when the author's local Windows evidence (build output, test output, benchmark JSON) is recorded below.
+
+Status words: **PASS** · **FAIL** · **UNSUPPORTED** (capability absent) · **UNTESTED** · **BLOCKED** · **UNVERIFIED** (written/designed, no local evidence) · **NOT STARTED**.
+
+Last updated: 17 December 2026 — **M01 done (committed and pushed); M02 locally verified on Windows (77/77 CTest); M02 commit pending.**
+
+> **M01 = build foundation + capability verification. M02 = core utilities, test infrastructure and Windows API reference.** Neither contains KERNIVEX runtime functionality: no message protocol, transports, batching, migration, prediction or optimization. All of that is **NOT STARTED** (M03 onwards).
+
+---
+
+## 1. Milestone summary
+
+The authoritative plan is `docs/project_spec.md` §8 (eight weeks, including M10B).
+
+| Milestone | Title | Status | Evidence |
+|---|---|---|---|
+| M00 | Project specification | **DONE** (committed) | Author's confirmation, 16 Dec 2026 |
+| M01 | Build skeleton, `--help`, x64 rejection, capability verification, initial CTest | **DONE** — locally verified, committed and pushed (author's confirmation, 17 Dec 2026; commit hash not recorded here) | §8–§9 |
+| M02 | Core utilities + unit-test infrastructure + `docs/windows_api_reference.md` | **LOCALLY VERIFIED — Git commit pending** | §11, §12 |
+| M03 | Frame codec, CRC-32, buffer pool, bounded queue, budget | NOT STARTED | — |
+| M04 | Process lifecycle, secure session, control channel | NOT STARTED | — |
+| M05 | Named-pipe transport (sync) | NOT STARTED | — |
+| M06 | Loopback TCP transport | NOT STARTED | — |
+| M07 | Shared-memory SPSC ring + events | NOT STARTED | — |
+| M08 | Instrumentation, workloads, static/fixed modes, JSON | NOT STARTED | — |
+| M09 | Fixed + queue-adaptive batching, grouped notifications | NOT STARTED | — |
+| M10 | OVERLAPPED/IOCP execution mode + cancellation | NOT STARTED | — |
+| M10B | Adaptive I/O Ring **read** submission batching (file-read stage), probe + OVERLAPPED/IOCP fallback | NOT STARTED (planned) | — |
+| M11 | Log-processing demo | NOT STARTED | — |
+| M12 | DRAB (uses measured timer overshoot) | NOT STARTED | — |
+| M13 | Migration protocol + threshold-migration | NOT STARTED | — |
+| M14 | CAMO | NOT STARTED | — |
+| M15 | Calibration, forecaster, uncertainty | NOT STARTED | — |
+| M16 | Independent policies, reactive and predictive JACO | NOT STARTED | — |
+| M17 | JACO-X + depth/notification ablations | NOT STARTED | — |
+| M18 | Benchmark runner + analyzer + curated results | NOT STARTED | — |
+| M19 | ETW verification (capability-dependent) | NOT STARTED | — |
+| M20 | Dashboard | NOT STARTED | — |
+| M21 | Full evaluation, final docs, viva preparation | NOT STARTED | — |
+
+## 2. M01 deliverables
+
+| File(s) | Status |
+|---|---|
+| `CMakeLists.txt`, `cmake/build_info.hpp.in`, `cmake/run_cli_test.cmake` | **PASS** — configured and built with MSVC 19.52 x64 + Ninja; `NTDDI_VERSION=0x0A00000C` |
+| `include/kernivex/**`, `src/**` (core helpers + library capability probes) | **PASS** — compiled; probes 11/11 core supported |
+| `apps/bench/main.cpp` → `kernivex_bench.exe` | **PASS** — `--help`, `--version`, `--probe-capabilities [--json] [--verbose]`, rejection of unknown/planned options (CTest `cli_bench_*`) |
+| `apps/demo/main.cpp` → `kernivex_demo.exe` | **PASS** — `--help`, `--version`, rejection of other options (CTest `cli_demo_*`). The demo itself is NOT STARTED (M11). |
+| `tests/**` → `kernivex_tests.exe` | **PASS** — 40/40 CTest tests |
+| `probes/CMakeLists.txt`, `probes/capability_probe.cpp` → `capability_probe.exe` | **PASS** — standalone build (`build-probe`) and inside the root build (CTest `standalone_capability_probe`) |
+| `scripts/check_environment.ps1` | **PASS** — corrected version ran; all required SDK headers and x64 import libraries found |
+| `docs/environment_report.md` | Updated with all M01 measurements |
+
+## 3. Requirement verification records
+
+Detailed table: `docs/requirements.md` §5. Summary: **PASS (M01 scope)** — NFR-01, NFR-02, NFR-03 (capability probes only), NFR-15 (capability JSON only); **PARTIAL** — FR-74 (help, version and rejection of unknown and not-yet-implemented options are verified; the benchmark options themselves are not implemented); all other requirements **UNVERIFIED / NOT STARTED**.
+
+## 4. Environment (author's local evidence, 16 Dec 2026)
+
+| Item | Value |
+|---|---|
+| Windows | Windows 11 Pro 26H2, build 26300.10075 |
+| Hardware | x64, 8 logical processors, 7.8 GiB physical memory (8,425,529,344 bytes) |
+| Account type | standard (non-administrator), not elevated, not in Performance Log Users |
+| Visual Studio | Developer PowerShell 18.13.1, host x64, target x64; MSVC toolset 14.52.37025 |
+| Compiler | MSVC 19.52.37032 for x64 |
+| Windows SDK | 10.0.26100.0 (all required headers and x64 import libraries found) |
+| Build tools | CMake 4.5.1, Ninja 1.13.2 |
+| Python | 3.14.3 in the project `.venv`; Flask 3.1.3 (stated by the author) |
+| Tracing tools | logman, tracerpt, wpr, xperf, wpa present (ETW itself UNVERIFIED) |
+
+## 5. Questions and decisions
+
+| # | Item | Status |
+|---|---|---|
+| Q1 | Course code | RESOLVED: CSE323 |
+| Q2 | Windows build | RESOLVED: 26300.10075 |
+| Q3 | Faculty requirement for genuine multi-operation kernel submission batching | **OPEN** — evidence: 4 reads in one `SubmitIoRing` call, no user-mode emulation flag, confirmed in two separate programs. M10B is planned either way. |
+| Q4 | Algorithm names | RESOLVED: DRAB = Deadline and Resource-Aware Adaptive Batching; CAMO = Cost-Aware Migration Optimization; JACO-X = Predictive Joint Adaptive Communication Optimization |
+| Q5 | Repository license | DEFERRED |
+| D1 | Bench options given directly (no `benchmark` sub-command) | ACCEPTED |
+| D2 | 40-byte header; maximum payload 16 344 bytes | ACCEPTED |
+| D3 | `windows_api_reference.md` in M02 | ACCEPTED |
+| D4 | One Python 3.14 `.venv` | ACCEPTED (exists) |
+| D5 | x64 developer environment only; CMake rejects non-x64 | ACCEPTED (guard implemented; rejection path itself not exercised locally — see §7) |
+| D6 | M00 v2 spec + roadmap authoritative | ACCEPTED |
+| D7 | `NTDDI_VERSION=0x0A00000C` in every build configuration | ACCEPTED, VERIFIED |
+| D8 | M10B adaptive I/O Ring read batching with fallback | ACCEPTED (planned) |
+| D9 | Model measured timer overshoot in deadline-aware batching | ACCEPTED |
+| D10 | ETW = UNVERIFIED (not unsupported), deferred to M19 | ACCEPTED |
+
+## 6. Corrections required before runtime integration (asynchronous I/O cleanup)
+
+The M01 probes are short diagnostic programs. In rare failure paths they use simplifications that are **acceptable for a probe but not for the runtime**. None of these paths ran in the verified executions (every operation completed normally), but they must be replaced in M02/M10 by an owned operation registry that tracks every submitted operation until its completion is retired (architecture.md invariants IO-I1/IO-I2).
+
+| # | Location | Limitation | Runtime correction |
+|---|---|---|---|
+| L1 | `src/telemetry/probe_async.cpp`, `src/telemetry/probe_ioring.cpp`, `probes/capability_probe.cpp` | If an operation still has not completed after `CancelIoEx` and a bounded wait, its OVERLAPPED/buffer (and for rings, the ring handle and file handle) is **deliberately leaked** rather than freed. Safe against memory corruption, but it leaks memory and handles and may leave a temporary file behind. | Owned operation table; shutdown waits for every completion; leaks reported as errors and counted. |
+| L2 | IOCP probes (`probe_iocp`, `check_iocp_overlapped`) | When a dequeued completion packet does not match the expected OVERLAPPED, the probe reports failure and returns; another operation could in theory still be pending when its memory is freed. It leaks only when the wait *timed out*. | Dispatch every packet by completion key/OVERLAPPED to its owner; never free an operation that has not been retired. |
+| L3 | `wait_or_cancel` / `wait_operation` helpers | After a timeout followed by successful cancellation, the original timeout code is reported, not the final completion status. | Record both the cancel request and the final completion status. |
+| L4 | I/O ring helper (`submit_reads`, `run_reads`) | If `BuildIoRingReadFile` fails part-way through a batch, already-built but unsubmitted entries stay in the submission queue; the probe relies on closing the ring. | Track built entries; submit or discard them explicitly before reusing buffers or the ring. |
+| L5 | Child-process probes | On timeout the probe calls `TerminateProcess` on **its own** child. | The runtime uses the cooperative SHUTDOWN protocol first (FR-04); termination stays a bounded last resort for the child it created. |
+| L6 | Probes run synchronously, one after another, on one thread | No concurrency between I/O completion threads and application threads was exercised. | Covered by M04–M10 integration and stress tests. |
+
+## 7. Known limitations and things not verified
+
+- **ETW: UNVERIFIED.** No tracing session was started; the account is neither elevated nor in Performance Log Users. Deferred to M19. NT system-call and context-switch counts remain `"unavailable"`.
+- **No kernel system-call reduction is claimed.** The I/O ring results show that four reads can be submitted with one `SubmitIoRing` call; they do not measure system calls, CPU time or speed.
+- **I/O ring operations:** only NOP, READ, REGISTER_FILES, REGISTER_BUFFERS and CANCEL were reported supported. Write, flush and others are **untested and must not be assumed**.
+- **Probe durations are not benchmarks.** The milliseconds shown per probe include one-off setup work (process creation, file creation, ring creation), vary from run to run, and must not be used to compare transports or I/O methods. Comparative measurements start in M08/M18 with repeated, controlled benchmarks.
+- **Non-x64 rejection:** the CMake and compile-time guards exist and the x64 build passed, but configuring from an x86 shell was not exercised locally (optional negative check).
+- **Timers overshoot:** 1 ms waitable-timer requests took about 1.0–2.0 ms (§9.3).
+
+## 8. M01 verification results (author's evidence files, 16 Dec 2026)
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| V1 | Root configure in x64 shell | **PASS** | author's report |
+| V2 | Build with `--parallel 2` → `kernivex_bench.exe`, `kernivex_demo.exe`, `kernivex_tests.exe`, `capability_probe.exe` | **PASS** — exit code 0; author reports 49 build steps | author's report |
+| V3 | `ctest --test-dir build --output-on-failure` | **PASS — 40/40 passed, 0 failed, 2.51 s total** | `M01_ctest.txt` |
+| V4 | `kernivex_bench.exe --help` | **PASS** | CTest `cli_bench_help`, `cli_bench_help_short`; author's report |
+| V5 | `kernivex_demo.exe --help` | **PASS** | CTest `cli_demo_help`; author's report |
+| V6 | `kernivex_bench.exe --probe-capabilities` (verbose and clean runs) | **PASS — 11/11 core supported, ioring supported, exit code 0** | `M01_capabilities.txt`, `M01_capabilities_clean.txt` |
+| V7 | `kernivex_bench.exe --probe-capabilities --json` | **PASS** — one JSON document, schema `kernivex.capabilities.v1`, `core_total=11`, `core_supported=11`, `core_all_supported=true`, `ioring_optional_status="supported"`, `target_architecture="x64"`, `elevated=false`; parsed by `ConvertFrom-Json` (author's report) and by CTest `cli_bench_probe_json` | `M01_capabilities.json`, `M01_ctest.txt` |
+| V8 | Corrected `scripts/check_environment.ps1` | **PASS** — `ntioring_x.h` found in `um`, `evntrace.h` in `shared`; `logman query -ets` allowed without elevation | `environment_check.txt` (23:39:08 +06:00) |
+
+CTest label totals (from `M01_ctest.txt`): capability 14 tests, cli 15, unit 11, optional 1, standalone 1. The label counts overlap: `probe_ioring_optional` is labelled both capability and optional, and `standalone_capability_probe` is labelled both capability and standalone. 40 distinct tests in total.
+
+## 9. Measurements, kept separate by execution
+
+### 9.1 Separate program executions
+
+| Run | Program | File |
+|---|---|---|
+| R1 | `build-probe\capability_probe.exe` (standalone) | `capability_probe.txt` — the same run reported earlier on 16 Dec 2026 (identical PIDs and timings) |
+| R2 | `build\kernivex_bench.exe --probe-capabilities --verbose` | `M01_capabilities.txt` |
+| R3 | `build\kernivex_bench.exe --probe-capabilities` | `M01_capabilities_clean.txt` |
+| R4 | `build\kernivex_bench.exe --probe-capabilities --json` | `M01_capabilities.json` |
+| R5 | CTest (each probe again, in separate test processes) | `M01_ctest.txt` (test durations only) |
+
+### 9.2 High-resolution clock
+
+| Run | Frequency | Backwards steps | Smallest step | Average QPC call |
+|---|---|---|---|---|
+| R1 | 10,000,000 Hz | 0 | 100 ns | not measured |
+| R2 | 10,000,000 Hz | 0 | 100 ns | 29.654 ns |
+| R4 | 10,000,000 Hz | 0 | 100 ns | 15.352 ns |
+
+### 9.3 Waitable timer (10 requests of 1000 µs each)
+
+| Run | High resolution | Min | Median | Max |
+|---|---|---|---|---|
+| R1 | yes | 1565.7 µs | 1927.25 µs | 2012.6 µs |
+| R2 | yes | 1138.5 µs | 1566.0 µs | 2003.4 µs |
+| R3 | yes | (not printed) | 1536 µs | (not printed) |
+| R4 | yes | 1033.7 µs | 1625.8 µs | 1837.4 µs |
+
+Across runs, a 1000 µs request took between 1033.7 and 2012.6 µs; the median ranged from 1536 to 1927 µs. Only 10 samples per run were taken: these are characterisation numbers, not a calibrated model. FR-36 requires calibration at start-up.
+
+### 9.4 I/O ring (identical facts in R1, R2, R4)
+
+Exported by `kernel32.dll`; max version 400; submission queue up to 65,536; completion queue up to 131,072; feature flags `0x2`, which means user-mode emulation false and the set-completion-event feature true (the latter printed by R2/R4); NOP, READ, REGISTER_FILES, REGISTER_BUFFERS, CANCEL reported supported; reads worked with an overlapped handle; **4 reads submitted in one `SubmitIoRing` call and verified**.
+
+## 10. Evidence log
+
+| Date | Milestone | Evidence summary | Result |
+|---|---|---|---|
+| 16 Dec 2026 | M00 | Specification reviewed, accepted and committed | DONE |
+| 16 Dec 2026 | M01 | x86 shell corrected to x64 (`cl` 19.52.37032 for x64) | Toolchain PASS |
+| 16 Dec 2026 | M01 | `NTDDI_VERSION=0x0A00000B` broke `ioringapi.h`; author corrected to `0x0A00000C` | Correction VERIFIED |
+| 16 Dec 2026 | M01 | Standalone probe R1: 8/8 required SUPPORTED, ioring SUPPORTED, ETW UNVERIFIED, exit 0 | PASS |
+| 16 Dec 2026 | M01 | First M01 patch (used `0x0A00000B`) superseded by v2 before any local build | Superseded |
+| 16 Dec 2026 | M01 | M01 v2: configure + build exit 0; CTest 40/40; bench/demo `--help`; integrated probe 11/11 (R2–R4); corrected environment check | **LOCALLY VERIFIED** |
+| 17 Dec 2026 | M01 | Author confirms M00 and M01 committed and pushed with GitHub Desktop; supplied `kernivex_M01_verified_source.zip` (36 files, no `docs/` folder) as the authoritative source | M01 DONE |
+| 17 Dec 2026 | M02 | M02 patch delivered (core utilities, ownership foundation, 37 new tests → 77 total, Windows API reference); MinGW sandbox build and native Linux run of 26 pure-logic tests only (not Windows evidence) | superseded by the row below |
+| 17 Dec 2026 | M02 | Author's Windows run: configure/build OK (54/54 steps), CTest 77/77 passed, 37/37 `m02` tests passed twice, bench/demo help and version OK, probes 11/11 and 8/8 | PASS |
+
+## 11. M02 — core utilities, test infrastructure, Windows API reference
+
+**Status: LOCALLY VERIFIED (author's Windows evidence, 17 Dec 2026) — Git commit pending.** Evidence is in §12.
+
+### 11.1 Deliverables
+
+| Component | Files | What it provides |
+|---|---|---|
+| RAII owners (strengthened) | `include/kernivex/core/handle.hpp` | `UniqueHandle`, `MappedView`: move-only, self-reset protection, `close_checked()`, `put()`, `swap()`, documented ownership rules |
+| Winsock owners (new) | `include/kernivex/core/socket.hpp` | `UniqueSocket` (closesocket), `WinsockSession` (WSAStartup/WSACleanup pairing) |
+| QPC clock (new) | `include/kernivex/core/clock.hpp`, `src/core/clock.cpp` | cached frequency, signed tick arithmetic, overflow-checked conversions (ns/us/ms), `Stopwatch` |
+| Structured errors (new) | `include/kernivex/core/error.hpp`, `src/core/error.cpp` | Win32 / Winsock / HRESULT / KERNIVEX domains, original code kept, immediate last-error capture, exit codes, `Result<T>` |
+| CLI parser (extended) | `include/kernivex/core/cli.hpp`, `src/core/cli.cpp` | flags, aliases, string and integer values with bounds, missing/invalid/overflow detection, duplicate policy, conflicts, planned options; `parse_flags` kept as a wrapper |
+| JSON writer (hardened) | `include/kernivex/core/json_writer.hpp`, `src/core/json_writer.cpp` | invalid-state detection, `complete()`, locale-independent `std::to_chars` numbers; schema unchanged |
+| Logging (new) | `include/kernivex/core/log.hpp`, `src/core/log.cpp` | levels, stderr only, one sanitized line per message, 1024-byte cap, thread-safe, no accumulation, test sink |
+| Async ownership foundation (new) | `include/kernivex/io/overlapped_op.hpp`, `src/io/overlapped_op.cpp` | `OverlappedOperation` lifecycle with checked transitions; `OperationRegistry` with OVERLAPPED→owner lookup, refusal to free in-flight operations, bounded shutdown with quarantine |
+| Tests | `tests/test_m02_*.cpp`, `tests/test_main.cpp`, `tests/CMakeLists.txt` | 37 new CTest tests (77 total); QPC ping-pong child role |
+| Documentation | `docs/windows_api_reference.md` (new) and updates | API reference with verified Microsoft Learn links |
+| Build | `CMakeLists.txt` | version 0.2.0, milestone M02, new sources, `ws2_32` public; `NTDDI_VERSION=0x0A00000C` unchanged |
+
+Not changed (verified M01 behaviour kept): `apps/`, `src/telemetry/`, `probes/`, `cmake/`, `scripts/`, `tests/test_unit.cpp`, `tests/test_probes.cpp`, `tests/test_framework.hpp`. The help text still says "Available now (M01)"; the features it lists were introduced in M01.
+
+### 11.2 Design decisions (M02)
+
+| # | Decision |
+|---|---|
+| D11 | Owners are move-only; `reset()` to the currently owned value is a no-op; destructors never throw; `close_checked()` reports close failures. |
+| D12 | Clock durations are signed `int64`; conversions split ticks into quotient and remainder and return `std::nullopt` on overflow or invalid frequency; valid frequencies 1..9,223,372,036 Hz; results truncate toward zero. |
+| D13 | Errors keep their domain: HRESULT is never stored as a Win32 code. `Error::last_win32/last_winsock` take `const char*` so the code is read before any allocation. |
+| D14 | CLI: every option at most once (duplicates rejected, including flags: a behaviour change from M01, where a repeated flag was accepted); `--name value` or `--name=value`; a value may not start with `--`; single-dash values only if numeric. |
+| D15 | JSON writer: the first rule violation is recorded, later calls are ignored, `complete()` is false; numbers via `std::to_chars` (3 decimals for doubles, NaN/inf → null as in M01). |
+| D16 | Logging: stderr only, default level Warning, one line per message, 1024-byte message cap, no personal information. |
+| D17 | Async ownership: a cancel request is recorded separately from the final completion; in-flight operations are never freed; at a shutdown deadline they are quarantined (deliberately leaked, counted, logged). |
+| D18 | Version 0.2.0 / milestone M02 (CLI version tests updated to match, same strictness). |
+
+### 11.3 Asynchronous cleanup limitations L1–L6 after M02
+
+| # | Limitation (from §6) | M02 status | Remaining work |
+|---|---|---|---|
+| L1 | Probes leak never-completing operations | **Foundation available**: `OperationRegistry` quarantines with counting and logging. The M01 probes are **unchanged** and still use their own leak paths. | Adopt in runtime code: M04 (control channel), M10 (IOCP engine) |
+| L2 | IOCP probe may free an operation when a different packet arrives | **Foundation available**: `OperationRegistry::find()` maps each OVERLAPPED to its owner; unknown packets return nullptr | Packet dispatch in the IOCP engine: M10 |
+| L3 | Cancel request vs final status conflated | **Addressed in the new abstraction**: `cancel_error()` and `completion_error()` are separate (tested with a real pending operation). Probes unchanged. | Use in M10 |
+| L4 | I/O ring built-but-unsubmitted entries | **Not addressed** | M10B |
+| L5 | Child processes terminated on timeout | **Not addressed** (the M02 ping-pong test also terminates its own child only after a bounded wait) | Cooperative shutdown: M04 |
+| L6 | No concurrent completion threads exercised | **Not addressed** (`OverlappedOperation` is single-threaded by design in M02; `OperationRegistry` is internally locked) | M04–M10 |
+
+### 11.4 New tests (37) — expected CTest total **77**
+
+- **unit;m02 (25):** `unit_handle_move_transfers_ownership`, `unit_handle_empty_and_invalid_values`, `unit_handle_reset_to_same_value_is_noop`, `unit_clock_conversions_exact`, `unit_clock_negative_and_truncation`, `unit_clock_overflow_and_invalid_frequency`, `unit_error_win32_and_winsock`, `unit_error_hresult_kept_separate`, `unit_error_exit_codes_and_result`, `unit_cli_string_and_integer_values`, `unit_cli_integer_bounds_and_overflow`, `unit_cli_missing_and_invalid_values`, `unit_cli_duplicate_conflict_and_positional`, `unit_cli_legacy_flags_behaviour_kept`, `unit_json_invalid_state_transitions`, `unit_json_completion_validation`, `unit_json_numbers_nesting_and_escaping`, `unit_log_format_and_sanitize`, `unit_log_level_filtering_and_sink`, `unit_log_thread_safety`, `unit_op_valid_lifecycle`, `unit_op_invalid_transitions_and_duplicates`, `unit_op_cancel_is_not_retirement`, `unit_registry_lookup_release_and_capacity`, `unit_registry_shutdown_quarantines_in_flight`
+- **os;m02 (10):** `os_handle_close_destroys_named_event`, `os_handle_release_keeps_object_open`, `os_handle_count_returns_to_baseline`, `os_mapped_view_unmaps_memory`, `os_socket_close_and_winsock_session`, `os_clock_frequency_and_monotonic`, `os_qpc_cross_process_ping_pong`, `os_error_last_error_captured_immediately`, `os_op_real_cancel_of_pending_connect`, `os_op_real_overlapped_file_read`
+- **cli;m02 (2):** `cli_bench_duplicate_option`, `cli_demo_duplicate_option`
+- **Changed M01 tests (same strictness):** `cli_bench_version` and `cli_demo_version` now expect `0.2.0 (milestone M02`; `unit_test_list_matches` now also checks the 35 new C++ test names.
+
+### 11.5 Sandbox checks (NOT Windows evidence)
+
+| Check | Result |
+|---|---|
+| MinGW-w64 GCC 13 cross-build of the whole tree (MSVC-only lines removed in a copy), `-Wall -Wextra -Wpedantic -Wshadow` | builds, no warnings; `ctest -N` lists 77 tests |
+| Native Linux run (with a stand-in for the Windows clock and event calls) of the pure-logic tests: 5 M02 CLI, 3 clock arithmetic, 3 JSON, 3 logging, 5 operation-lifecycle tests, and the 7 M01 JSON/CLI unit tests | 26/26 passed |
+| Any test touching real Windows objects (`os_*`, capability, cli) | not run (no Windows; Wine unusable in the sandbox) |
+
+### 11.6 M02 verification checklist (filled from the author's local output, 17 Dec 2026)
+
+| # | Check | Expected | Status |
+|---|---|---|---|
+| W1 | Configure | "KERNIVEX 0.2.0 (M02) ... target x64" | PASS: MSVC 19.52.37032.0, x64, Release, Ninja, SDK 10.0.26100.0 |
+| W2 | Build with 2 jobs | exit code 0; warnings listed | PASS: 54/54 steps linked `kernivex_tests.exe`; no warning text appears in the pasted terminal output; **no build log file was captured**, so "zero warnings" is not formally recorded |
+| W3 | `ctest --test-dir build --output-on-failure` | 77 tests, 0 failed | PASS: 77/77, total 4.18 s, exit code 0 (`M02_ctest.txt`) |
+| W4 | `ctest -L m02` | 37 tests, 0 failed | PASS: 37/37 in two separate runs (1.09 s and 1.46 s) |
+| W5 | `os_qpc_cross_process_ping_pong` output | 200 rounds ordered (exact + within 1 tick), child exit code 0 | PASS as a CTest test (0.06 s and 0.09 s). The verbose (`-V`) output was **not** captured, so how many rounds needed the 1-tick tolerance is not recorded |
+| W6 | bench/demo `--help`, `--version`, unknown/planned/duplicate options | exit 0 / 0 / 2 / 2 / 2 | PASS for help and version (output shown, version string "0.2.0 (milestone M02"); unknown/planned/duplicate options are covered by the passing CTest tests `cli_*_unknown_option`, `cli_*_planned_option`, `cli_*_duplicate_option` (exit codes were not run by hand) |
+| W7 | `kernivex_bench --probe-capabilities` and `build\capability_probe.exe` | 11/11 and 8/8 (no regression) | PASS: 11/11 and 8/8; I/O ring: 4 reads in one `SubmitIoRing`, user-mode emulation false; ETW UNVERIFIED |
+
+## 12. M02 local evidence and remaining limitations
+
+### 12.1 Evidence (author, 17 Dec 2026; files `M02_ctest.txt`, `M02_capabilities.txt`)
+
+| Item | Result |
+|---|---|
+| Configure | KERNIVEX 0.2.0 (M02), MSVC 19.52.37032.0, x64, Release, Ninja |
+| Build | 54/54 steps, 2 jobs |
+| CTest, all | 100% passed, 77/77, 4.18 s real time, exit code 0 |
+| Labels (all run) | capability 14, cli 17, m02 37, optional 1, os 10, standalone 1, unit 36 |
+| M01 tests retained | the 40 M01 tests (including the 2 version tests, updated to 0.2.0) passed |
+| `ctest -L m02` | 37/37, run twice |
+| Bench/demo | `--help` and `--version` print 0.2.0 / M02 |
+| Integrated probe | 11/11 supported; I/O ring supported (1 read, then 4 reads in one `SubmitIoRing`; user-mode emulation: no) |
+| Standalone probe | 8/8 required supported; I/O ring supported; ETW **UNVERIFIED** (not elevated, not in Performance Log Users) |
+| Timer overshoot, this run | integrated probe: ten 1000 µs waits, median 1561 µs; standalone: min 1053.7 µs, median 1556.75 µs, max 1599.5 µs. These are capability measurements, **not** performance benchmarks |
+
+Not recorded by this evidence: build warnings (no log captured), per-round ping-pong statistics, exit codes of manual unknown/planned/duplicate-option runs (covered by CTest instead).
+
+### 12.2 Remaining asynchronous resource-lifetime limitations (for future resolution)
+
+| # | Limitation | Where it still applies | Planned resolution |
+|---|---|---|---|
+| L1 | Operations that never complete are leaked by the M01 probes (their own ad-hoc paths) | `src/telemetry/probe_*.cpp`, `probes/capability_probe.cpp` (unchanged) | Runtime code uses `OperationRegistry` quarantine: M04 (control channel), M10 (IOCP engine). Probes may stay as they are (diagnostic only) |
+| L2 | IOCP probe may free an operation when an unexpected packet arrives | IOCP probes (unchanged) | M10 dispatches every packet through `OperationRegistry::find()` |
+| L3 | Cancel request vs final status conflated | **Resolved in `OverlappedOperation`** (verified by `unit_op_cancel_is_not_retirement` and `os_op_real_cancel_of_pending_connect`). Probes unchanged. | Use the abstraction in M10 |
+| L4 | I/O ring entries built but not yet submitted when a batch fails | I/O ring probes | M10B |
+| L5 | Child processes are terminated with `TerminateProcess` after a bounded wait (also in the M02 ping-pong test) | probes, M02 test | Cooperative SHUTDOWN protocol: M04 |
+| L6 | No concurrent completion-thread test | `OverlappedOperation` is single-owner by design | M04–M10 |
+| L7 | Quarantined operations are deliberately leaked (counted and logged) until process exit | `OperationRegistry::shutdown` | Accepted design: safe over reusable. Revisit only if a run needs to reuse the process after quarantine |
+| L8 | `OperationRegistry` is verified with real overlapped file reads and one cancelled pipe connect, not with sockets, shared-memory events or I/O ring entries | tests | M06, M07, M10, M10B |
+| L9 | M02 handle/socket owners are not yet applied inside the M01 telemetry probes | probes | Not planned; runtime code from M04 onwards uses them |
+
+### 12.3 M02 commit
+
+Commit **pending** (author to commit M02 finalization after reviewing this patch). No commit hash is recorded here.

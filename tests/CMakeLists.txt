@@ -1,5 +1,5 @@
 # =============================================================================
-# KERNIVEX - M01 tests, run with:  ctest --test-dir build --output-on-failure
+# KERNIVEX - tests (M01 + M02), run with:  ctest --test-dir build --output-on-failure
 #
 # Labels:
 #   unit        pure logic, no Windows I/O
@@ -7,12 +7,20 @@
 #   optional    the optional I/O ring probe (passes if supported OR unsupported)
 #   cli         runs kernivex_bench.exe / kernivex_demo.exe and checks exit
 #               codes, stdout and stderr
+#   m02         every test added in M02 (combine with the labels below)
+#   os          M02 tests that use real Windows objects (handles, views,
+#               sockets, child processes, overlapped I/O)
 # =============================================================================
 
 add_executable(kernivex_tests
     test_main.cpp
     test_unit.cpp
-    test_probes.cpp)
+    test_probes.cpp
+    test_m02_handles.cpp
+    test_m02_clock.cpp
+    test_m02_error_cli.cpp
+    test_m02_json_log.cpp
+    test_m02_operations.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
 
 # --- Unit and capability tests: one CTest test per registered test name -----
@@ -42,6 +50,56 @@ set(KX_CAPABILITY_TESTS
     probe_iocp
     probe_report_has_all_probes)
 
+# --- M02 tests ---------------------------------------------------------------
+set(KX_M02_UNIT_TESTS
+    unit_handle_move_transfers_ownership
+    unit_handle_empty_and_invalid_values
+    unit_handle_reset_to_same_value_is_noop
+    unit_clock_conversions_exact
+    unit_clock_negative_and_truncation
+    unit_clock_overflow_and_invalid_frequency
+    unit_error_win32_and_winsock
+    unit_error_hresult_kept_separate
+    unit_error_exit_codes_and_result
+    unit_cli_string_and_integer_values
+    unit_cli_integer_bounds_and_overflow
+    unit_cli_missing_and_invalid_values
+    unit_cli_duplicate_conflict_and_positional
+    unit_cli_legacy_flags_behaviour_kept
+    unit_json_invalid_state_transitions
+    unit_json_completion_validation
+    unit_json_numbers_nesting_and_escaping
+    unit_log_format_and_sanitize
+    unit_log_level_filtering_and_sink
+    unit_log_thread_safety
+    unit_op_valid_lifecycle
+    unit_op_invalid_transitions_and_duplicates
+    unit_op_cancel_is_not_retirement
+    unit_registry_lookup_release_and_capacity
+    unit_registry_shutdown_quarantines_in_flight)
+
+set(KX_M02_OS_TESTS
+    os_handle_close_destroys_named_event
+    os_handle_release_keeps_object_open
+    os_handle_count_returns_to_baseline
+    os_mapped_view_unmaps_memory
+    os_socket_close_and_winsock_session
+    os_clock_frequency_and_monotonic
+    os_qpc_cross_process_ping_pong
+    os_error_last_error_captured_immediately
+    os_op_real_cancel_of_pending_connect
+    os_op_real_overlapped_file_read)
+
+foreach(test_name IN LISTS KX_M02_UNIT_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "unit;m02" TIMEOUT 30)
+endforeach()
+
+foreach(test_name IN LISTS KX_M02_OS_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "os;m02" TIMEOUT 60)
+endforeach()
+
 foreach(test_name IN LISTS KX_UNIT_TESTS)
     add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
     set_tests_properties(${test_name} PROPERTIES LABELS "unit" TIMEOUT 30)
@@ -57,7 +115,8 @@ set_tests_properties(probe_ioring_optional PROPERTIES LABELS "capability;optiona
 
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
-set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional)
+set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS})
 list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
 add_test(NAME unit_test_list_matches
     COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
@@ -88,7 +147,7 @@ kx_add_cli_test(cli_bench_help kernivex_bench "--help" 0
 kx_add_cli_test(cli_bench_help_short kernivex_bench "-h" 0
     STDOUT "Usage: kernivex_bench")
 kx_add_cli_test(cli_bench_version kernivex_bench "--version" 0
-    STDOUT "kernivex_bench 0\\.1\\.0 \\(milestone M01")
+    STDOUT "kernivex_bench 0\\.2\\.0 \\(milestone M02")
 kx_add_cli_test(cli_bench_no_action kernivex_bench "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_unknown_option kernivex_bench "--bogus" 2
@@ -107,10 +166,17 @@ kx_add_cli_test(cli_bench_probe_json kernivex_bench "--probe-capabilities|--json
 kx_add_cli_test(cli_demo_help kernivex_demo "--help" 0
     STDOUT "Usage: kernivex_demo")
 kx_add_cli_test(cli_demo_version kernivex_demo "--version" 0
-    STDOUT "kernivex_demo 0\\.1\\.0 \\(milestone M01")
+    STDOUT "kernivex_demo 0\\.2\\.0 \\(milestone M02")
 kx_add_cli_test(cli_demo_no_action kernivex_demo "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_demo_unknown_option kernivex_demo "--bogus" 2
     STDERR "unknown option '--bogus'" STDOUT_EMPTY)
 kx_add_cli_test(cli_demo_planned_option kernivex_demo "--input|logs.txt" 2
     STDERR "planned for milestone M11" STDOUT_EMPTY)
+
+# M02: duplicate options are rejected (documented CLI policy).
+kx_add_cli_test(cli_bench_duplicate_option kernivex_bench "--help|--help" 2
+    STDERR "was given more than once" STDOUT_EMPTY)
+kx_add_cli_test(cli_demo_duplicate_option kernivex_demo "--version|--version" 2
+    STDERR "was given more than once" STDOUT_EMPTY)
+set_tests_properties(cli_bench_duplicate_option cli_demo_duplicate_option PROPERTIES LABELS "cli;m02")

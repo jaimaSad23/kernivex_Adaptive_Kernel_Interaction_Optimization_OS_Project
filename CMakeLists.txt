@@ -1,9 +1,9 @@
 # =============================================================================
-# KERNIVEX - root build file (Milestone M01)
+# KERNIVEX - root build file (Milestones M01-M02)
 #
 # Builds (into the build folder itself, e.g. build\):
-#   kernivex_bench.exe  - benchmark tool (M01: --help, --version, --probe-capabilities)
-#   kernivex_demo.exe   - log-processing demo (M01: --help, --version only)
+#   kernivex_bench.exe  - benchmark tool (--help, --version, --probe-capabilities)
+#   kernivex_demo.exe   - log-processing demo (--help, --version only until M11)
 #   kernivex_tests.exe  - test program driven by CTest
 #   capability_probe.exe - the standalone probe from probes/ (locally verified on
 #                          16 Dec 2026), built here too and run as a CTest test
@@ -18,11 +18,11 @@
 cmake_minimum_required(VERSION 3.25...4.5)
 
 project(kernivex
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Predictive and uncertainty-aware joint optimization runtime for adaptive I/O batching and dynamic IPC on Windows"
     LANGUAGES CXX)
 
-set(KERNIVEX_MILESTONE "M01")
+set(KERNIVEX_MILESTONE "M02")
 
 # -----------------------------------------------------------------------------
 # 1. Platform, compiler, generator and architecture guards
@@ -134,8 +134,12 @@ target_compile_definitions(kernivex_options INTERFACE
 # -----------------------------------------------------------------------------
 add_library(kernivex STATIC
     src/core/cli.cpp
+    src/core/clock.cpp
+    src/core/error.cpp
     src/core/json_writer.cpp
+    src/core/log.cpp
     src/core/text.cpp
+    src/io/overlapped_op.cpp
     src/telemetry/probe_common.cpp
     src/telemetry/probe_process.cpp
     src/telemetry/probe_ipc.cpp
@@ -152,9 +156,10 @@ target_include_directories(kernivex
         "${CMAKE_BINARY_DIR}/generated"
     PRIVATE
         "${CMAKE_SOURCE_DIR}/src")
+# ws2_32 is PUBLIC because include/kernivex/core/socket.hpp exposes Winsock types.
 target_link_libraries(kernivex
-    PUBLIC kernivex_options
-    PRIVATE ws2_32 advapi32)
+    PUBLIC kernivex_options ws2_32
+    PRIVATE advapi32)
 
 # -----------------------------------------------------------------------------
 # 6. Executables

@@ -1,8 +1,9 @@
-// KERNIVEX - minimal JSON writer implementation.
+// KERNIVEX - JSON writer implementation (M01, hardened in M02).
 #include "kernivex/core/json_writer.hpp"
 
+#include <charconv>
 #include <cmath>
-#include <cstdio>
+#include <system_error>
 
 namespace kernivex::core {
 
@@ -34,51 +35,107 @@ std::string json_escape(std::string_view text) {
     return escaped;
 }
 
-void JsonWriter::before_value() {
-    if (after_key_) {
-        after_key_ = false;
-        return;
+bool JsonWriter::fail(const char* message) {
+    if (error_.empty()) {
+        error_ = message;
     }
-    if (!first_in_container_.empty()) {
-        if (!first_in_container_.back()) {
-            out_ += ',';
+    return false;
+}
+
+bool JsonWriter::complete() const noexcept {
+    return error_.empty() && stack_.empty() && top_level_written_ && !after_key_;
+}
+
+bool JsonWriter::before_value(const char* what) {
+    if (!error_.empty()) {
+        return false;  // already failed: ignore everything
+    }
+    if (stack_.empty()) {
+        if (top_level_written_) {
+            return fail("a second top-level value was written; a document holds exactly one");
         }
-        first_in_container_.back() = false;
+        top_level_written_ = true;
+        return true;
     }
+    Frame& frame = stack_.back();
+    if (frame.type == Container::Object) {
+        if (!after_key_) {
+            return fail(what);
+        }
+        after_key_ = false;  // the key already wrote any comma
+        return true;
+    }
+    // Array element.
+    if (!frame.first) {
+        out_ += ',';
+    }
+    frame.first = false;
+    return true;
 }
 
 JsonWriter& JsonWriter::begin_object() {
-    before_value();
-    out_ += '{';
-    first_in_container_.push_back(true);
+    if (before_value("an object inside an object must follow key()")) {
+        out_ += '{';
+        stack_.push_back({Container::Object, true});
+    }
     return *this;
 }
 
 JsonWriter& JsonWriter::end_object() {
-    if (!first_in_container_.empty()) {
-        first_in_container_.pop_back();
+    if (!error_.empty()) {
+        return *this;
     }
+    if (stack_.empty() || stack_.back().type != Container::Object) {
+        fail("end_object() does not match an open object");
+        return *this;
+    }
+    if (after_key_) {
+        fail("end_object() called after key() without a value");
+        return *this;
+    }
+    stack_.pop_back();
     out_ += '}';
     return *this;
 }
 
 JsonWriter& JsonWriter::begin_array() {
-    before_value();
-    out_ += '[';
-    first_in_container_.push_back(true);
+    if (before_value("an array inside an object must follow key()")) {
+        out_ += '[';
+        stack_.push_back({Container::Array, true});
+    }
     return *this;
 }
 
 JsonWriter& JsonWriter::end_array() {
-    if (!first_in_container_.empty()) {
-        first_in_container_.pop_back();
+    if (!error_.empty()) {
+        return *this;
     }
+    if (stack_.empty() || stack_.back().type != Container::Array) {
+        fail("end_array() does not match an open array");
+        return *this;
+    }
+    stack_.pop_back();
     out_ += ']';
     return *this;
 }
 
 JsonWriter& JsonWriter::key(std::string_view name) {
-    before_value();
+    if (!error_.empty()) {
+        return *this;
+    }
+    if (stack_.empty() || stack_.back().type != Container::Object) {
+        fail("key() used outside an object");
+        return *this;
+    }
+    if (after_key_) {
+        fail("key() called twice without a value in between");
+        return *this;
+    }
+    Frame& frame = stack_.back();
+    if (!frame.first) {
+        out_ += ',';
+    }
+    frame.first = false;
     out_ += '"';
     out_ += json_escape(name);
     out_ += "\":";
@@ -87,28 +144,36 @@ JsonWriter& JsonWriter::key(std::string_view name) {
 }
 
 JsonWriter& JsonWriter::string_value(std::string_view text) {
-    before_value();
-    out_ += '"';
-    out_ += json_escape(text);
-    out_ += '"';
+    if (before_value("a value inside an object must follow key()")) {
+        out_ += '"';
+        out_ += json_escape(text);
+        out_ += '"';
+    }
     return *this;
 }
 
 JsonWriter& JsonWriter::bool_value(bool value) {
-    before_value();
-    out_ += value ? "true" : "false";
+    if (before_value("a value inside an object must follow key()")) {
+        out_ += value ? "true" : "false";
+    }
     return *this;
 }
 
 JsonWriter& JsonWriter::int_value(std::int64_t value) {
-    before_value();
-    out_ += std::to_string(value);
+    if (before_value("a value inside an object must follow key()")) {
+        char buffer[32];
+        const std::to_chars_result outcome = std::to_chars(buffer, buffer + sizeof(buffer), value);
+        out_.append(buffer, outcome.ptr);
+    }
     return *this;
 }
 
 JsonWriter& JsonWriter::uint_value(std::uint64_t value) {
-    before_value();
-    out_ += std::to_string(value);
+    if (before_value("a value inside an object must follow key()")) {
+        char buffer[32];
+        const std::to_chars_result outcome = std::to_chars(buffer, buffer + sizeof(buffer), value);
+        out_.append(buffer, outcome.ptr);
+    }
     return *this;
 }
 
@@ -116,20 +181,23 @@ JsonWriter& JsonWriter::double_value(double value) {
     if (!std::isfinite(value)) {
         return null_value();
     }
-    before_value();
-    char buffer[64];
-    const int length = std::snprintf(buffer, sizeof(buffer), "%.3f", value);
-    if (length > 0 && static_cast<std::size_t>(length) < sizeof(buffer)) {
-        out_.append(buffer, static_cast<std::size_t>(length));
-    } else {
-        out_ += "null";
+    if (before_value("a value inside an object must follow key()")) {
+        char buffer[384];  // enough for any double in fixed notation with 3 decimals
+        const std::to_chars_result outcome =
+            std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::fixed, 3);
+        if (outcome.ec == std::errc()) {
+            out_.append(buffer, outcome.ptr);
+        } else {
+            out_ += "null";
+        }
     }
     return *this;
 }
 
 JsonWriter& JsonWriter::null_value() {
-    before_value();
-    out_ += "null";
+    if (before_value("a value inside an object must follow key()")) {
+        out_ += "null";
+    }
     return *this;
 }
 
