@@ -1,0 +1,122 @@
+#include "kernivex/runtime/data_session.hpp"
+#include "kernivex/protocol/crc32.hpp"
+#include <limits>
+
+namespace kernivex::runtime {
+namespace {
+using protocol::Type;
+using process::initial_epoch;
+core::Error invalid(const char* msg) { return core::Error::kernivex("data session", msg, exit_code::kIntegrityFailure); }
+core::Error state_error() { return core::Error::kernivex("data session", "invalid lifecycle", exit_code::kRuntimeError); }
+void put64(std::span<std::uint8_t> b, std::uint64_t v) noexcept {
+    for (unsigned i = 0; i < 8; ++i) b[i] = static_cast<std::uint8_t>(v >> (8*i));
+}
+std::uint64_t get64(std::span<const std::uint8_t> b) noexcept {
+    std::uint64_t v = 0;
+    for (unsigned i = 0; i < 8; ++i) v |= std::uint64_t(b[i]) << (8*i);
+    return v;
+}
+}
+void Digest::add(std::uint64_t sequence, std::span<const std::uint8_t> payload) noexcept {
+    const auto crc = protocol::crc32(payload);
+    auto byte = [&](std::uint8_t b) { checksum = (checksum ^ b) * 1099511628211ull; };
+    for (unsigned i = 0; i < 8; ++i) byte(static_cast<std::uint8_t>(sequence >> (i*8)));
+    for (unsigned i = 0; i < 4; ++i) byte(static_cast<std::uint8_t>(crc >> (i*8)));
+    ++count;
+}
+Feedback encode_feedback(Digest digest) noexcept {
+    Feedback result{};
+    put64(std::span(result).first(8), digest.count);
+    put64(std::span(result).subspan(8), digest.checksum);
+    return result;
+}
+core::Result<Digest> decode_feedback(std::span<const std::uint8_t> bytes) {
+    if (bytes.size() != Feedback{}.size()) return invalid("wrong feedback size");
+    return Digest{get64(bytes.first(8)), get64(bytes.subspan(8))};
+}
+core::Result<std::unique_ptr<transport::ITransport>> begin_data(process::ProducerSession& session,
+    transport::Kind kind, const memory::Budget& budget, process::Deadline d, std::uint32_t slots) {
+    if (session.state() != process::State::ready || !session.control()) return state_error();
+    auto data = transport::listen(kind, session.identity().id, initial_epoch, budget, slots);
+    if (!data) return data.error();
+    auto offer = transport::encode_offer(data.value()->offer());
+    if (!offer) return offer.error();
+    auto step = session.control()->send(Type::data_offer, initial_epoch, offer.value(), d);
+    if (!step) return step.error();
+    step = data.value()->accept(session.child_pid(), session.child_handle(), session.identity().token, d);
+    if (!step) return step.error();
+    auto frame = session.control()->receive(d);
+    if (!frame) return frame.error();
+    if (frame.value().fields.type != Type::data_ready || frame.value().fields.epoch != initial_epoch)
+        return invalid("expected DATA_READY");
+    auto echoed = transport::decode_offer(frame.value().payload);
+    if (!echoed || echoed.value() != data.value()->offer()) return invalid("DATA_READY endpoint mismatch");
+    step = session.mark_running();
+    if (!step) return step.error();
+    return std::move(data).value();
+}
+core::Result<Digest> finish_data(process::ProducerSession& session, transport::ITransport& data,
+    Digest expected, process::Deadline d) {
+    if (session.state() != process::State::running || !session.control()) return state_error();
+    const protocol::FrameView eos{{Type::end_of_stream, initial_epoch, expected.count, 0}, {}};
+    auto step = data.send_batch(std::span(&eos, 1), d);
+    if (!step) return step.error();
+    step = data.shutdown_send(d);
+    if (!step) return step.error();
+    auto frame = session.control()->receive(d);
+    if (!frame) return frame.error();
+    if (frame.value().fields.type != Type::feedback || frame.value().fields.epoch != initial_epoch)
+        return invalid("expected final FEEDBACK");
+    auto received = decode_feedback(frame.value().payload);
+    if (!received) return received.error();
+    if (received.value() != expected) return invalid("consumer count or checksum mismatch");
+    data.close();
+    step = session.shutdown(d);
+    if (!step) return step.error();
+    return received.value();
+}
+core::Result<void> consume_session(process::ConsumerSession& session, const memory::Budget& budget,
+    process::Deadline d) {
+    if (session.state() != process::State::ready || !session.control()) return state_error();
+    auto frame = session.control()->receive(d);
+    if (!frame) return frame.error();
+    if (frame.value().fields.type == Type::shutdown)
+        return session.acknowledge_shutdown(frame.value(), d); // preserve M04 zero-data behavior
+    if (frame.value().fields.type != Type::data_offer || frame.value().fields.epoch != initial_epoch)
+        return invalid("expected initial DATA_OFFER or SHUTDOWN");
+    auto offer = transport::decode_offer(frame.value().payload);
+    if (!offer) return offer.error();
+    auto data = transport::connect(offer.value(), session.identity(), initial_epoch, budget, d);
+    if (!data) return data.error();
+    auto bytes = transport::encode_offer(offer.value());
+    if (!bytes) return bytes.error();
+    auto step = session.control()->send(Type::data_ready, initial_epoch, bytes.value(), d);
+    if (!step) return step.error();
+    step = session.mark_running();
+    if (!step) return step.error();
+    Digest digest;
+    protocol::DataOrder order;
+    for (;;) {
+        frame = data.value()->receive(d);
+        if (!frame) return frame.error();
+        auto& f = frame.value();
+        if (f.fields.type == Type::end_of_stream) {
+            if (!f.payload.empty() || f.fields.sequence != order.last() || digest.count != order.last())
+                return invalid("EOS boundary mismatch");
+            break;
+        }
+        if (f.fields.type != Type::data) return invalid("unexpected data-plane type before EOS");
+        step = order.accept(f.fields, initial_epoch);
+        if (!step) return step.error();
+        digest.add(f.fields.sequence, f.payload);
+    }
+    const auto feedback = encode_feedback(digest);
+    step = session.control()->send(Type::feedback, initial_epoch, feedback, d);
+    if (!step) return step.error();
+    // Keep transport open until producer has received feedback. The TCP FIN and
+    // SHM closed flag may race with delivery of the final frame, which is fine.
+    step = session.await_shutdown(d);
+    data.value()->close();
+    return step;
+}
+}

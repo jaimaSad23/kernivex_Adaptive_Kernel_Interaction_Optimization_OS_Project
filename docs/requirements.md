@@ -190,4 +190,9 @@ New requirement recorded in M02:
 
 ### M03/M04 incremental verification (17 December 2026)
 
-M03 local CTest evidence: 98/98, all 21 new cases repeated three times. FR-10/11/12 and FR-13 framing/parser portions, FR-34/35 queue/buffer accounting have local M03 component-test evidence; end-to-end transport/workload portions remain pending. M04 implements FR-01–05 process/control behavior; status **UNVERIFIED** pending the 20 new native tests (expected 118 full suite). NFR-04/05/08 remain partial until integrated runtime verification. No later requirements are marked complete by this patch.
+M03 local CTest evidence: 98/98, all 21 new cases repeated three times. FR-10/11/12 and FR-13 framing/parser portions, FR-34/35 queue/buffer accounting have local M03 component-test evidence; end-to-end transport/workload portions remain pending. M04 process/control tests for FR-01–05 **PASS in M04 scope**: 20/20 repeated three times, 118/118 full local suite (11.06 s). NFR-04/05/08 remain partial until integrated runtime verification. No later requirements are marked complete by this patch.
+
+
+### M05–M07 grouped implementation (native verification pending)
+
+FR-20/21/22 implemented and pending corresponding native transport tests. FR-13/14/23 integration verification pending; all workload variants await M08. FR-24 is partial implementation (sleep-flag only); M09 adds remaining notification policies and larger stress coverage. FR-34/35 component evidence retained; integrated transport accounting/backpressure pending. FR-70 scoped transport counters only; full instrumentation awaits M08. FR-40–46 and later optimization/migration requirements remain unverified. No benchmark improvement or measured syscall reduction claimed.

@@ -1,5 +1,5 @@
 # =============================================================================
-# KERNIVEX - tests (M01 through M04), run with:  ctest --test-dir build --output-on-failure
+# KERNIVEX - tests (M01 through M07), run with:  ctest --test-dir build --output-on-failure
 #
 # Labels:
 #   unit        pure logic, no Windows I/O
@@ -24,7 +24,8 @@ add_executable(kernivex_tests
     test_m02_operations.cpp
     test_m03_memory.cpp
     test_m03_protocol.cpp
-    test_m04_session.cpp)
+    test_m04_session.cpp
+    test_m05_m07_transport.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
 add_dependencies(kernivex_tests kernivex_consumer)
 
@@ -173,10 +174,51 @@ foreach(test_name IN LISTS KX_M04_TESTS)
     set_tests_properties(${test_name} PROPERTIES LABELS "m04;integration" TIMEOUT 60)
 endforeach()
 
+
+set(KX_M05_TESTS
+    m05_offer_and_feedback_contract
+    m05_pipe_integrity_100k
+    m05_pipe_first_instance_and_pid
+    m05_pipe_accept_and_read_timeout
+    m05_pipe_fragmentation_and_corruption
+    m05_pipe_reject_truncated_stream)
+foreach(test_name IN LISTS KX_M05_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m05;integration;transport" TIMEOUT 150)
+endforeach()
+
+set(KX_M06_TESTS
+    m06_socket_integrity_100k
+    m06_socket_wrong_token
+    m06_socket_listener_closed
+    m06_socket_disconnect_and_timeout)
+foreach(test_name IN LISTS KX_M06_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m06;integration;transport" TIMEOUT 150)
+endforeach()
+
+set(KX_M07_TESTS
+    m07_shm_integrity_100k
+    m07_shm_wrap_full_and_timeout
+    m07_shm_budget_collision_and_layout
+    m07_shm_sleep_wakeup_stress
+    m07_shm_detect_owned_child_exit)
+foreach(test_name IN LISTS KX_M07_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m07;integration;transport" TIMEOUT 150)
+endforeach()
+
+set_tests_properties(m05_pipe_integrity_100k m06_socket_integrity_100k m07_shm_integrity_100k
+    PROPERTIES LABELS "integration;transport;slow")
+# Keep the milestone label on the long tests as well.
+set_property(TEST m05_pipe_integrity_100k APPEND PROPERTY LABELS m05)
+set_property(TEST m06_socket_integrity_100k APPEND PROPERTY LABELS m06)
+set_property(TEST m07_shm_integrity_100k APPEND PROPERTY LABELS m07)
+
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
 set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
-    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS})
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS})
 list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
 add_test(NAME unit_test_list_matches
     COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
@@ -207,7 +249,7 @@ kx_add_cli_test(cli_bench_help kernivex_bench "--help" 0
 kx_add_cli_test(cli_bench_help_short kernivex_bench "-h" 0
     STDOUT "Usage: kernivex_bench")
 kx_add_cli_test(cli_bench_version kernivex_bench "--version" 0
-    STDOUT "kernivex_bench 0\\.4\\.0 \\(milestone M04")
+    STDOUT "kernivex_bench 0\\.7\\.0 \\(milestone M07")
 kx_add_cli_test(cli_bench_no_action kernivex_bench "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_unknown_option kernivex_bench "--bogus" 2
@@ -226,7 +268,7 @@ kx_add_cli_test(cli_bench_probe_json kernivex_bench "--probe-capabilities|--json
 kx_add_cli_test(cli_demo_help kernivex_demo "--help" 0
     STDOUT "Usage: kernivex_demo")
 kx_add_cli_test(cli_demo_version kernivex_demo "--version" 0
-    STDOUT "kernivex_demo 0\\.4\\.0 \\(milestone M04")
+    STDOUT "kernivex_demo 0\\.7\\.0 \\(milestone M07")
 kx_add_cli_test(cli_demo_no_action kernivex_demo "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_demo_unknown_option kernivex_demo "--bogus" 2

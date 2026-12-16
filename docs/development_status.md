@@ -4,7 +4,7 @@ This file is the **official record of what is verified**. A feature moves to PAS
 
 Status words: **PASS** · **FAIL** · **UNSUPPORTED** (capability absent) · **UNTESTED** · **BLOCKED** · **UNVERIFIED** (written/designed, no local evidence) · **NOT STARTED**.
 
-Last updated: 17 December 2026. M03 is the verified laptop baseline (98/98). M04 implementation is pending native Windows build and test. Git checkpoints are not asserted without author confirmation.
+Last updated: 17 December 2026. M04 is the verified laptop baseline (118/118). M05–M07 are implemented and pending native Windows build and test. Git checkpoints are not asserted without author confirmation.
 
 > M01 established the build and capability probes. M02 added core utilities and the Windows API reference. M03 adds the protocol and bounded memory components. M04 adds secure session/process and control-plane infrastructure.
 
@@ -20,10 +20,10 @@ The authoritative plan is `docs/project_spec.md` §8 (eight weeks, including M10
 | M01 | Build skeleton, `--help`, x64 rejection, capability verification, initial CTest | **DONE** — locally verified, committed and pushed (author's confirmation, 17 Dec 2026; commit hash not recorded here) | §8–§9 |
 | M02 | Core utilities + unit-test infrastructure + `docs/windows_api_reference.md` | **LOCALLY VERIFIED — Git commit pending** | §11, §12 |
 | M03 | Frame codec, CRC-32, buffer pool, bounded queue, budget | **LOCALLY VERIFIED — Git commit not confirmed** | §13 |
-| M04 | Process lifecycle, secure session, control channel | **IMPLEMENTED — UNVERIFIED on laptop** | §14 |
-| M05 | Named-pipe transport (sync) | NOT STARTED | — |
-| M06 | Loopback TCP transport | NOT STARTED | — |
-| M07 | Shared-memory SPSC ring + events | NOT STARTED | — |
+| M04 | Process lifecycle, secure session, control channel | **LOCALLY VERIFIED — Git commit not confirmed** | §14 |
+| M05 | Named-pipe transport (sync) | **IMPLEMENTED — UNVERIFIED on laptop** | §15 |
+| M06 | Loopback TCP transport | **IMPLEMENTED — UNVERIFIED on laptop** | §15 |
+| M07 | Shared-memory SPSC ring + events | **IMPLEMENTED — UNVERIFIED on laptop** | §15 |
 | M08 | Instrumentation, workloads, static/fixed modes, JSON | NOT STARTED | — |
 | M09 | Fixed + queue-adaptive batching, grouped notifications | NOT STARTED | — |
 | M10 | OVERLAPPED/IOCP execution mode + cancellation | NOT STARTED | — |
@@ -324,3 +324,25 @@ Implementation files: `include/kernivex/process/{identity,child_process,control_
 ### 14.1 Verification gate (pending)
 
 Expected CTest count **118 = 98 existing + 20 M04** with standard options. Tests include actual process creation/handshake/shutdown, identity and DACL, first instance, wrong PID/token, bad version/CRC/sequence, fragmented control frames, bounded connection/read cancellation, ignored shutdown, unexpected exit, repeated sessions and budget recovery. The test-only fault child is dispatched exclusively by `kernivex_tests.exe`. All M04 tests have a 60-second CTest timeout. M01–M03 test behavior preserved; version regexes updated to 0.4.0 (M04). Run M04 label three times then full suite. Local MSVC compilation and native execution are **PENDING**; do not mark FR-01–05 PASS until actual results. No M05+ production transport or benchmark implemented.
+
+
+### 14.2 Author's local verification (17 December 2026)
+
+Author's submitted terminal log (`Pasted text(3).txt`): Release MSVC 19.52.37032.0 x64, Windows SDK 10.0.26100.0; configuration successful; 32/32 incremental compilation steps; 20/20 M04 tests passed three executions each (15.19 s); complete regression suite **118/118 passed** (11.06 s); final exit code 0. This includes M04 real child startup/shutdown, wrong token and foreign PID, DACL, malformed control frames, connection/read cancellation, timeout and failure handling, repeated sessions and budget recovery. Exceptional process-fatal retirement failure is not execution-tested. M04 is locally verified; Git checkpoint not confirmed. Historical M04 gate in §14.1 is superseded by this evidence. ETW remains unverified.
+
+## 15. M05–M07 — production data transport mechanisms
+
+Grouped implementation version 0.7.0. Existing M04 control-only behavior remains supported. `transport::ITransport` in `include/kernivex/transport/transport.hpp` provides `listen`, `connect`, `accept`, `send_batch`, `receive`, `shutdown_send`, `close`, endpoint offers and scoped transport counters. `runtime/data_session.hpp` connects these mechanisms to the real producer/consumer processes. No benchmark policy or CLI activation yet. M08 adds workload generation, per-message latency and benchmark output. M09 adds policy-controlled batching/notification choices.
+
+- M05: private data pipe name uses session ID and epoch, first-instance and remote rejection, current-user DACL, child PID verification. One ordered event-overlapped transfer at a time, partial reads/writes continue at the exact offset; no IOCP association. Cancellation must retire before returning, with the same bounded fail-closed process-fatal exception policy as M04. Dedicated event reused only after retirement. No blocking FlushFileBuffers. EOS plus authenticated control feedback is the delivery boundary.
+- M06: Winsock 2.2, 127.0.0.1:0, exclusive bind, one accepted connection, listener closed immediately. TCP_NODELAY. Nonblocking send/recv/select synchronous baseline, with deadline and child-exit checks. AUTH is the first data frame, epoch-bound, sequence/QPC zero, 16-byte token from the validated M04 HELLO. The same-user trust boundary still applies; no encryption or protection against hostile code running as the same user. IOCP comes in M10.
+- M07: mapping uses the exact architecture offsets, 16 KiB slots, power-of-two slot count 2–1024 (default 64), current-user-only named mapping and auto-reset events. Reserve full view size in each process's own Budget before mapping. Validate layout and identity before accessing slots. Interlocked full barriers publish/retire slots; waiters announce sleep, recheck and clear flag on every path. Full ring applies bounded backpressure; timeout terminates endpoint rather than silently dropping or retrying an uncertain partial batch. Close marks ring closed and wakes peers; consumer can drain published slots. Signed nonnegative 64-bit indices fail closed before overflow. M07 implements sleep-flag notifications only; other strategies planned in M09. Late wakeup counter records timed-out waits observing work, including deadline races. No claim of zero late wakeups until native tests.
+- A sender reserves one 2 MiB reusable contiguous batch slot (128 maximum frames), receiver one 16 KiB slot; SHM charges mapping separately. Batch encoded fully before publishing; stream transfer errors are terminal. Frame views are borrowed only until next receive or close. Endpoint objects have single-owner contracts, not concurrent calls on one endpoint. Sender and receiver can operate concurrently on separate endpoints. Destroy endpoint to release its pool reservation; close retires resources but the pool remains owned until destruction.
+- Initial endpoint negotiation adds DATA_OFFER and DATA_READY control types after existing IDs; no original ID changed. Initial epoch 1 only. See architecture appendix. Consumer validates DATA order and frame CRC, verifies EOS sequence equals last delivered, then returns count + rolling FNV-1a of (sequence, payload CRC) pairs. Producer compares both before shutdown. This is an integrity/completeness check, not a cryptographic guarantee. Runtime callers must abort on errors. Receiver detects malformed frames, premature disconnection, timeout and sequence errors. Full cross-process error-code propagation and ongoing FEEDBACK instrumentation will be integrated in M08; at this stage producer can receive a generic peer-closure failure when child rejected data.
+- Scoped counters count transfer API attempts/published ring slots, successful transfer completions, SHM notification calls and observed wakeups. They include endpoint AUTH setup where applicable. They are not measured NT system-call counts, and are not yet the complete FR-70 instrumentation. No performance claim.
+
+### 15.1 Verification gate
+
+15 new cases (M05:6, M06:4, M07:5); expected 133 total with standard options. Three real 100,000-message cross-process integrity tests, varied payload sizes including zero and max, plus wrong PID/token, first-instance and listener closure, bounded connect/read timeout, fragmentation/corruption/truncation, SHM geometry/collision/budget, full ring and wraparound, 20,000 small-ring concurrent sleep/wakeup transfers, owned child exit. All previous 118 cases retained, version regexes updated to M07. Full workload matrix (FR-23) awaits M08, all notification strategies and million-handoff verification (FR-24) await M09. No claim of M05–M07 native verification yet.
+
+Author runs `ctest --test-dir build-m03 -L transport --output-on-failure` then the full regression suite. Local static checking used Clang C++20 with declaration-only Windows stubs, not the real Windows SDK; pure logic offer/feedback/frame smoke passed with independent Python digest comparison. No native Windows execution in this environment. Existing M01 probe and M02 IOCP-registry limitations remain relevant to M10/M10B. The earlier M04 exceptional fatal-retirement branch is untested and not claimed covered by the new tests.

@@ -366,7 +366,7 @@ All functions: header `ioringapi.h`, library Kernel32.lib, minimum Windows build
 | ETW: `StartTrace` and related functions | M19 | attributed system-call / context-switch measurement (needs elevation or Performance Log Users) | https://learn.microsoft.com/windows/win32/api/evntrace/nf-evntrace-starttracea (checked during M00) |
 
 
-## M04 additions (implemented; native verification pending)
+## M04 additions (locally verified within M04 scope; see development_status.md §14.2)
 
 | API / header / library | KERNIVEX source and purpose | Failure/ownership notes |
 |---|---|---|
@@ -377,3 +377,8 @@ All functions: header `ioringapi.h`, library Kernel32.lib, minimum Windows build
 | CreateJobObjectW, SetInformationJobObject, AssignProcessToJobObject, CreateProcessW, ResumeThread, TerminateProcess, GetExitCodeProcess (windows.h, kernel32.lib) | `child_process.cpp`: suspend, assign private kill-on-close job, resume; no inherited handles; only owned child terminated | job and process/thread handles via UniqueHandle; assignment failure fails startup, not an unsupervised fallback; wait for process signaled before interpreting exit status |
 
 See [Named pipe security](https://learn.microsoft.com/windows/win32/ipc/named-pipe-security-and-access-rights), [CancelIoEx](https://learn.microsoft.com/windows/win32/api/ioapiset/nf-ioapiset-cancelioex) and [Job Objects](https://learn.microsoft.com/windows/win32/procthread/job-objects). These APIs are newly integrated in M04; M01 capability probe results are not evidence of the new session implementation.
+
+
+## M05–M07 transport integration (native verification pending)
+
+`src/transport/pipe_transport.cpp`: CreateNamedPipeW/CreateFileW, ConnectNamedPipe, GetNamedPipeClientProcessId, ReadFile/WriteFile with dedicated event and OVERLAPPED, ResetEvent, GetOverlappedResult, CancelIoEx; reuse operation storage only after retirement. `src/transport/socket_transport.cpp`: Winsock 2.2, socket, bind/getsockname, listen/accept, ioctlsocket(FIONBIO), setsockopt(TCP_NODELAY/SO_EXCLUSIVEADDRUSE), select, getsockopt(SO_ERROR), send/recv, shutdown(SD_SEND). Nonblocking baseline; capture WSAGetLastError on failure and use absolute deadlines. `src/transport/shm_transport.cpp`: CreateFileMappingW/OpenFileMappingW, MapViewOfFile/UnmapViewOfFile, CreateEventW/OpenEventW, InterlockedExchange64/InterlockedCompareExchange64 and 32-bit counterparts, SetEvent and WaitForMultipleObjects. Current-user DACL, aligned shared fields, full barriers, one writer per index, sleep/recheck/wait. Existing API reference links above cover these mechanisms; no claim of native execution of new transport implementation until author returns results.

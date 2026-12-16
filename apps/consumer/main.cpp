@@ -1,5 +1,5 @@
 // Internal consumer executable, launched by the producer. No token in argv.
-#include "kernivex/process/session.hpp"
+#include "kernivex/runtime/data_session.hpp"
 #include <cstdio>
 #include <exception>
 
@@ -18,8 +18,8 @@ int wmain(int argc, wchar_t* argv[]) {
             std::fprintf(stderr, "%s\n", session.error().to_string().c_str());
             return session.error().exit_code();
         }
-        // M04 has only a control plane. M05+ adds endpoint setup/data dispatch.
-        auto result = session.value()->await_shutdown(process::after(std::chrono::seconds(120)));
+        // Control-only shutdown remains supported; DATA_OFFER selects a real data plane.
+        auto result = runtime::consume_session(*session.value(), budget, process::after(std::chrono::seconds(120)));
         if (!result) {
             std::fprintf(stderr, "%s\n", result.error().to_string().c_str());
             return result.error().exit_code();

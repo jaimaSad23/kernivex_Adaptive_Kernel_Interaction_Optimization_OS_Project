@@ -1,6 +1,6 @@
 # KERNIVEX — Testing, Benchmark and Ablation Plan
 
-Version 0.5 (M04) · 17 December 2026 · Author laptop: M02 77/77 and M03 **98/98** passed; M03 cases 21/21 repeated three times (4.90 s) and full suite 7.25 s. Managed-workspace 96/98 recorded separately in development_status.md §13. M04 expected 118 cases, native verification pending.
+Version 0.7 (M07) · 17 December 2026 · Author laptop: M02 77/77 and M03 **98/98** passed; M03 cases 21/21 repeated three times (4.90 s) and full suite 7.25 s. Managed-workspace 96/98 recorded separately in development_status.md §13. M04 locally verified 118/118 (11.06 s), all 20 cases repeated three times (15.19 s); M05–M07 expect 133 total, native verification pending.
 
 ## 1. Rules
 
@@ -224,6 +224,24 @@ ctest --test-dir build --output-on-failure 2>&1 | Tee-Object -FilePath logs\ctes
 
 All M02 tests have CTest timeouts (30 s unit, 60 s os) and every internal wait is bounded (5 s).
 
-## M04 verification (pending author execution)
+## M04 verification (author execution passed)
 
 Run `ctest --test-dir build -L m04 --repeat until-fail:3 --output-on-failure` and then the full suite. Expected 20 new cases and 118 total (standard options). T-INT-01: real session and repeated-session tests. T-INT-02: handshake timeout. T-INT-03: reject foreign PID. T-INT-04: ignored shutdown, observe actual owned child termination. T-INT-05: child exit before connection and unexpected exit after READY. Control-channel fragment/CRC/version/sequence, DACL, budget, startup failure and cancellation tests provide supporting coverage; data-plane-specific requirements remain pending M05+. Test-only fault injection is in `tests/test_m04_session.cpp`, never in the production consumer. The emergency process-fatal branch for an operation that cannot be retired is not claimed execution-tested. All prior CTest cases remain registered (version regexes updated for M04).
+
+
+## M05–M07 verification (pending author execution)
+
+One grouped transport checkpoint: 133 total = 118 previous + 15 new. Label `transport` selects all 15; `m05`, `m06`, `m07` select the individual mechanism cases. Each new case has a 150 s CTest timeout. Three long integrity tests are additionally labelled `slow`. Run the transport suite, then the full suite.
+
+| Test cases | Coverage |
+|---|---|
+| m05_offer_and_feedback_contract | Offer validation and feedback serialization; new control types and channel rejection |
+| m05_pipe_integrity_100k, m06_socket_integrity_100k, m07_shm_integrity_100k | Actual child process, deterministic variable-size data, 100,000 ordered messages each, CRC, count/checksum and cooperative shutdown |
+| m05_pipe_first_instance_and_pid, m05_pipe_accept_and_read_timeout | First instance, foreign PID, bounded pending connect/read cancellation |
+| m05_pipe_fragmentation_and_corruption, m05_pipe_reject_truncated_stream | Actual pipe byte writes, integrity failure and incomplete stream rejected |
+| m06_socket_wrong_token, m06_socket_listener_closed, m06_socket_disconnect_and_timeout | TCP AUTH rejection, no second connection, bounded EOF/timeout |
+| m07_shm_wrap_full_and_timeout, m07_shm_budget_collision_and_layout | Wraparound, full ring timeout, budget/collision/layout rejection |
+| m07_shm_sleep_wakeup_stress | 20,000 transfers through a two-slot ring with delay on each side; zero late wakeups expected |
+| m07_shm_detect_owned_child_exit | Kill only owned test child, detect failure and bounded cleanup |
+
+M08 must exercise all workload modes and accurate latency/CPU statistics. M09 must cover per-message/per-batch/grouped notifications and the planned million-handoff stress. M10 must cover real asynchronous data-path IOCP. These are not silently replaced by the current tests.

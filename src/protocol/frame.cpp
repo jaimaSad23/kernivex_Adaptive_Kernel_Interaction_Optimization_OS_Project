@@ -8,7 +8,7 @@ namespace {
 constexpr std::uint32_t magic = 0x58564e4bu;
 bool valid_type(Channel channel, Type type) {
     if (channel == Channel::data) return type >= Type::data && type <= Type::end_of_stream;
-    return channel == Channel::control && type >= Type::hello && type <= Type::error;
+    return channel == Channel::control && type >= Type::hello && type <= Type::data_ready;
 }
 core::Error invalid(const char* detail) {
     return core::Error::kernivex("frame", detail, exit_code::kIntegrityFailure);

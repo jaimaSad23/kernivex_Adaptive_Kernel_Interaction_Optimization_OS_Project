@@ -13,7 +13,7 @@ enum class Type : std::uint16_t {
     data = 1, auth, drain_mark, end_of_stream,
     hello = 0x100, hello_ack, feedback, migrate_propose, migrate_prepared,
     migrate_nack, drained, commit, commit_ack, abort, abort_ack, shutdown,
-    shutdown_ack, error
+    shutdown_ack, error, data_offer, data_ready
 };
 
 struct Fields {
