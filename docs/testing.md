@@ -1,6 +1,6 @@
 # KERNIVEX — Testing, Benchmark and Ablation Plan
 
-Version 0.4 (M02) · 17 December 2026 · The standalone capability probe has been run locally (docs/environment_report.md). The CTest suite **passed 77/77 locally** after M02 (40 from M01 + 37 from M02; docs/development_status.md §12). Every other test below is UNTESTED.
+Version 0.4 (M02) · 17 December 2026 · The standalone capability probe has been run locally (docs/environment_report.md). The CTest suite **passed 77/77 locally** after M02 (40 from M01 + 37 from M02; docs/development_status.md §12). M03 workspace results are recorded in development_status.md section 13. Laptop evidence is pending for M03 and subsequent milestones.
 
 ## 1. Rules
 

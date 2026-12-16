@@ -4,9 +4,9 @@ This file is the **official record of what is verified**. A feature moves to PAS
 
 Status words: **PASS** · **FAIL** · **UNSUPPORTED** (capability absent) · **UNTESTED** · **BLOCKED** · **UNVERIFIED** (written/designed, no local evidence) · **NOT STARTED**.
 
-Last updated: 17 December 2026 — **M01 done (committed and pushed); M02 locally verified on Windows (77/77 CTest); M02 commit pending.**
+Last updated: 17 December 2026. M02 remains the verified laptop baseline (77/77). M03 source is available for local verification.
 
-> **M01 = build foundation + capability verification. M02 = core utilities, test infrastructure and Windows API reference.** Neither contains KERNIVEX runtime functionality: no message protocol, transports, batching, migration, prediction or optimization. All of that is **NOT STARTED** (M03 onwards).
+> M01 established the build and capability probes. M02 added core utilities and the Windows API reference. M03 adds the protocol and bounded memory components.
 
 ---
 
@@ -286,3 +286,21 @@ Not recorded by this evidence: build warnings (no log captured), per-round ping-
 ### 12.3 M02 commit
 
 Commit **pending** (author to commit M02 finalization after reviewing this patch). No commit hash is recorded here.
+
+## 13. M03 - framing and bounded message storage
+
+Version 0.3.0. Author verification pending. The M02 laptop baseline remains 77/77, 11/11 integrated capabilities and 8/8 standalone capabilities. M10B stays on the roadmap. ETW remains unverified.
+
+| Area | Implementation and contract |
+|---|---|
+| Wire format | `protocol/frame.hpp` follows architecture section 4. Fields are explicitly encoded little-endian. DATA through END_OF_STREAM use IDs 1 through 4. HELLO through ERROR use consecutive IDs 0x0100 through 0x010D in the order in the architecture. M03 assigns these numeric IDs because the specification names the types without numbering them. All v1 flag bits are reserved. |
+| Validation | The full decoder accepts exactly one 40-to-16,384-byte frame. It checks the declared channel, reserved fields, length and payload CRC-32/IEEE. A peer protocol error carries the existing integrity exit code 3. The raw decoder validates individual frames. The stream parser additionally enforces data order and the caller's committed epoch. |
+| Streaming | Feed arbitrary fragments and use the returned consumed count to advance through concatenated frames. Each call emits at most one frame. The parser owns one pool slot. Its returned payload view lasts until the next feed or parser destruction. Malformed input latches a terminal error. Call finish() at EOF to detect truncation. |
+| Sequence | Keep one SequenceIds per producer stream. Assign one ID per admitted logical message and reuse it when retrying. Keep one DataOrder per receiving session, including across committed epoch changes. DATA starts at 1. DRAIN_MARK carries the last accepted sequence. Control payload interpretation belongs to its later protocol owner. |
+| Pool and budget | Share one Budget per process (32 MiB default). Frame and batch pools reserve their full slab before VirtualAlloc. Current and peak count reserved application-buffer bytes. Queue descriptors, free-slot indices, allocator overhead, private bytes and working set are separate. Budget exhaustion rejects pool creation before any slab is allocated. Steady-state acquisition and release use a fixed free list. The last lease keeps both pages and the reservation alive after the pool facade is destroyed. |
+| Queue and shutdown | Both queue directions can use BoundedQueue (4,096 descriptors by default). A full queue or empty pool returns would_block immediately or timeout at the supplied steady-clock deadline. A failed push keeps the caller's lease. Close wakes waiters and lets consumers drain the queue. Call close and join workers before destroying the queue or pool facade. M03 submits no asynchronous I/O. A future operation owner must hold its lease through completion retirement. |
+| Tests | 21 new CTest cases, 98 total with the standard options. Includes independent wire and CRC vectors, all 16,385 splits of a maximum frame, truncated EOF, wrong channel, sequence and epoch, moved leases, timeout, queue drain, 100,000 frames through two producers and four workers repeatedly sharing two slots. Each M03 case has a 30-second CTest timeout. |
+
+M03 uses the existing C++20/MSVC x64 build, Windows SDK, M02 Result/Error and CTest harness. No package installation is required. Transport reads/writes, process lifecycle and control handshakes await later milestones. The probe cleanup limitations in section 12.2 still apply.
+
+Managed workspace verification (17 December 2026). MSVC 19.52.37032 x64, SDK 10.0.26100.0, CMake 4.5.1, Ninja Release, two build jobs. All 21 M03 tests passed on three consecutive executions per case. The complete suite passed 96/98. The standalone child pipe connection timed out (Windows 258) and the M02 socket-close test terminated with invalid-handle status (0xC0000008 in the original M02 executable). Both failures also occurred with the original M02 executables in this workspace. The cause of the environment difference is unconfirmed. Preserve both tests. Record the author's full CTest result here before advancing to M04.

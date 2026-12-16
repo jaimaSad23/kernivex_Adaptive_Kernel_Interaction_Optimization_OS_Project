@@ -7,7 +7,7 @@ CSE323 Operating Systems project · native Windows · C++20 · MSVC · CMake/Nin
 > **Status (17 December 2026):**
 > - **M01 done** (locally verified, committed and pushed): MSVC x64 + CMake + Ninja build, 40/40 CTest tests, Windows capabilities verified (8/8 standalone, 11/11 integrated, I/O Ring read submission supported, ETW unverified). See `docs/environment_report.md`.
 > - **M02 locally verified on Windows (77/77 CTest tests, 17 Dec 2026); commit pending:** RAII owners for handles/sockets/views, QPC clock with overflow-safe conversions and a cross-process ordering test, structured errors, extended CLI parser, hardened JSON writer, stderr logging, and the ownership foundation for asynchronous I/O; 77 CTest tests passed; `docs/windows_api_reference.md`.
-> - **No KERNIVEX runtime functionality exists yet** (protocol, transports, batching, migration, prediction, optimization: M03 onwards).
+> - **M03 implemented (0.3.0), awaiting laptop verification:** frame codec, incremental parser, sequence validation, reusable buffers, budget and bounded queue. The 21 new tests bring the expected CTest count to 98. See `docs/development_status.md` section 13.
 
 ---
 
@@ -61,6 +61,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ctest --test-dir build -L m02 --output-on-failure   # only the M02 tests
+ctest --test-dir build -L m03 --output-on-failure   # only the M03 tests
 
 .\build\kernivex_bench.exe --help
 .\build\kernivex_demo.exe --help

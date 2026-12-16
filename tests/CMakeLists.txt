@@ -1,5 +1,5 @@
 # =============================================================================
-# KERNIVEX - tests (M01 + M02), run with:  ctest --test-dir build --output-on-failure
+# KERNIVEX - tests (M01 through M03), run with:  ctest --test-dir build --output-on-failure
 #
 # Labels:
 #   unit        pure logic, no Windows I/O
@@ -8,6 +8,7 @@
 #   cli         runs kernivex_bench.exe / kernivex_demo.exe and checks exit
 #               codes, stdout and stderr
 #   m02         every test added in M02 (combine with the labels below)
+#   m03         protocol, memory ownership, queue and bounded stress tests
 #   os          M02 tests that use real Windows objects (handles, views,
 #               sockets, child processes, overlapped I/O)
 # =============================================================================
@@ -20,7 +21,9 @@ add_executable(kernivex_tests
     test_m02_clock.cpp
     test_m02_error_cli.cpp
     test_m02_json_log.cpp
-    test_m02_operations.cpp)
+    test_m02_operations.cpp
+    test_m03_memory.cpp
+    test_m03_protocol.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
 
 # --- Unit and capability tests: one CTest test per registered test name -----
@@ -113,10 +116,38 @@ endforeach()
 add_test(NAME probe_ioring_optional COMMAND kernivex_tests probe_ioring_optional)
 set_tests_properties(probe_ioring_optional PROPERTIES LABELS "capability;optional" TIMEOUT 90)
 
+set(KX_M03_TESTS
+    m03_budget_shared_reservations
+    m03_pool_dimensions_and_batch_slots
+    m03_lease_move_lifetime_and_reuse
+    m03_pool_exhaustion_and_timeout
+    m03_queue_fifo_wrap_and_close
+    m03_queue_timeouts_preserve_owner
+    m03_close_releases_waiters
+    m03_queue_releases_undrained_leases
+    m03_bounded_concurrent_frame_stress
+    m03_bounded_pool_turnover_stress
+    m03_crc_known_answers
+    m03_wire_golden_header
+    m03_wire_payload_bounds
+    m03_wire_channel_types
+    m03_wire_malformed_header
+    m03_wire_corruption_and_validation_order
+    m03_data_order_across_epochs
+    m03_parser_every_split
+    m03_parser_fragmented_and_coalesced
+    m03_parser_rejects_truncation
+    m03_parser_fails_closed)
+
+foreach(test_name IN LISTS KX_M03_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m03" TIMEOUT 30)
+endforeach()
+
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
 set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
-    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS})
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS})
 list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
 add_test(NAME unit_test_list_matches
     COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
@@ -147,7 +178,7 @@ kx_add_cli_test(cli_bench_help kernivex_bench "--help" 0
 kx_add_cli_test(cli_bench_help_short kernivex_bench "-h" 0
     STDOUT "Usage: kernivex_bench")
 kx_add_cli_test(cli_bench_version kernivex_bench "--version" 0
-    STDOUT "kernivex_bench 0\\.2\\.0 \\(milestone M02")
+    STDOUT "kernivex_bench 0\\.3\\.0 \\(milestone M03")
 kx_add_cli_test(cli_bench_no_action kernivex_bench "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_unknown_option kernivex_bench "--bogus" 2
@@ -166,7 +197,7 @@ kx_add_cli_test(cli_bench_probe_json kernivex_bench "--probe-capabilities|--json
 kx_add_cli_test(cli_demo_help kernivex_demo "--help" 0
     STDOUT "Usage: kernivex_demo")
 kx_add_cli_test(cli_demo_version kernivex_demo "--version" 0
-    STDOUT "kernivex_demo 0\\.2\\.0 \\(milestone M02")
+    STDOUT "kernivex_demo 0\\.3\\.0 \\(milestone M03")
 kx_add_cli_test(cli_demo_no_action kernivex_demo "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_demo_unknown_option kernivex_demo "--bogus" 2
