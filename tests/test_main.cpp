@@ -26,12 +26,16 @@ void fail(const char* file, int line, const std::string& message) {
 
 // Child role used by os_qpc_cross_process_ping_pong (tests/test_m02_clock.cpp).
 int run_qpc_ping_pong_child(const std::vector<std::string>& arguments);
+int run_m04_fault_child(int argc, wchar_t** argv);
 
 int wmain(int argc, wchar_t* argv[]) {
     // The process-creation probe test starts this executable as a child.
     if (kernivex::telemetry::is_probe_child_invocation(argc, argv)) {
         return kernivex::telemetry::kProbeChildExitCode;
     }
+
+    const int fault_child_exit = run_m04_fault_child(argc, argv);
+    if (fault_child_exit >= 0) return fault_child_exit;
 
     const std::vector<std::string> arguments = kernivex::core::utf8_arguments(argc, argv);
     if (!arguments.empty() && arguments[0] == "--qpc-child") {

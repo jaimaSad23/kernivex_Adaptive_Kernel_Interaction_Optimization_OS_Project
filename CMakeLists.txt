@@ -1,5 +1,5 @@
 # =============================================================================
-# KERNIVEX - root build file (Milestones M01-M03)
+# KERNIVEX - root build file (Milestones M01-M04)
 #
 # Builds (into the build folder itself, e.g. build\):
 #   kernivex_bench.exe  - benchmark tool (--help, --version, --probe-capabilities)
@@ -18,11 +18,11 @@
 cmake_minimum_required(VERSION 3.25...4.5)
 
 project(kernivex
-    VERSION 0.3.0
+    VERSION 0.4.0
     DESCRIPTION "Predictive and uncertainty-aware joint optimization runtime for adaptive I/O batching and dynamic IPC on Windows"
     LANGUAGES CXX)
 
-set(KERNIVEX_MILESTONE "M03")
+set(KERNIVEX_MILESTONE "M04")
 
 # -----------------------------------------------------------------------------
 # 1. Platform, compiler, generator and architecture guards
@@ -146,6 +146,10 @@ add_library(kernivex STATIC
     src/memory/buffer_pool.cpp
     src/memory/bounded_queue.cpp
     src/io/overlapped_op.cpp
+    src/process/identity.cpp
+    src/process/child_process.cpp
+    src/process/control_channel.cpp
+    src/process/session.cpp
     src/telemetry/probe_common.cpp
     src/telemetry/probe_process.cpp
     src/telemetry/probe_ipc.cpp
@@ -165,7 +169,7 @@ target_include_directories(kernivex
 # ws2_32 is PUBLIC because include/kernivex/core/socket.hpp exposes Winsock types.
 target_link_libraries(kernivex
     PUBLIC kernivex_options ws2_32
-    PRIVATE advapi32)
+    PRIVATE advapi32 bcrypt)
 
 # -----------------------------------------------------------------------------
 # 6. Executables
@@ -175,6 +179,9 @@ target_link_libraries(kernivex_bench PRIVATE kernivex)
 
 add_executable(kernivex_demo apps/demo/main.cpp)
 target_link_libraries(kernivex_demo PRIVATE kernivex)
+
+add_executable(kernivex_consumer apps/consumer/main.cpp)
+target_link_libraries(kernivex_consumer PRIVATE kernivex)
 
 # -----------------------------------------------------------------------------
 # 7. Standalone capability probe (probes/ is also buildable on its own:

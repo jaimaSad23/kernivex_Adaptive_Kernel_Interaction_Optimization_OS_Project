@@ -364,3 +364,16 @@ All functions: header `ioringapi.h`, library Kernel32.lib, minimum Windows build
 | Overlapped sockets on an IOCP | M10 | asynchronous loopback transport | to be verified in M10 |
 | `BuildIoRingRegisterFileHandles`, `BuildIoRingRegisterBuffers`, `BuildIoRingCancelRequest` | M10B | registered handles/buffers, ring cancellation | functions exist in `ioringapi.h`; behaviour untested |
 | ETW: `StartTrace` and related functions | M19 | attributed system-call / context-switch measurement (needs elevation or Performance Log Users) | https://learn.microsoft.com/windows/win32/api/evntrace/nf-evntrace-starttracea (checked during M00) |
+
+
+## M04 additions (implemented; native verification pending)
+
+| API / header / library | KERNIVEX source and purpose | Failure/ownership notes |
+|---|---|---|
+| [BCryptGenRandom](https://learn.microsoft.com/windows/win32/api/bcrypt/nf-bcrypt-bcryptgenrandom), bcrypt.h, bcrypt.lib | `src/process/identity.cpp`: independent 16-byte public ID and secret token using system-preferred RNG | NTSTATUS, not Win32/HRESULT; no RNG handle with system-preferred flag |
+| OpenProcessToken, GetTokenInformation, ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW (windows.h/sddl.h, advapi32.lib) | `identity.cpp`: current user SID and protected DACL | token handle CloseHandle; converted strings/descriptors LocalFree; check return values and capture GetLastError |
+| CreateNamedPipeW, ConnectNamedPipe, GetNamedPipeClientProcessId, CreateFileW (windows.h, kernel32.lib) | `control_channel.cpp`: local single-instance pipe, validated child PID before token transfer | INVALID_HANDLE_VALUE on open failure; ERROR_PIPE_CONNECTED means a client already connected; ERROR_IO_PENDING must be retired; CloseHandle only after retirement |
+| ReadFile, WriteFile, WaitForMultipleObjects, CancelIoEx, GetOverlappedResult (windows.h, kernel32.lib) | `control_channel.cpp`: event-based exact byte I/O with one absolute deadline | CancelIoEx requests cancellation, not completion; preserve slot and OVERLAPPED until final completion; fatal process teardown if bounded drain fails |
+| CreateJobObjectW, SetInformationJobObject, AssignProcessToJobObject, CreateProcessW, ResumeThread, TerminateProcess, GetExitCodeProcess (windows.h, kernel32.lib) | `child_process.cpp`: suspend, assign private kill-on-close job, resume; no inherited handles; only owned child terminated | job and process/thread handles via UniqueHandle; assignment failure fails startup, not an unsupervised fallback; wait for process signaled before interpreting exit status |
+
+See [Named pipe security](https://learn.microsoft.com/windows/win32/ipc/named-pipe-security-and-access-rights), [CancelIoEx](https://learn.microsoft.com/windows/win32/api/ioapiset/nf-ioapiset-cancelioex) and [Job Objects](https://learn.microsoft.com/windows/win32/procthread/job-objects). These APIs are newly integrated in M04; M01 capability probe results are not evidence of the new session implementation.

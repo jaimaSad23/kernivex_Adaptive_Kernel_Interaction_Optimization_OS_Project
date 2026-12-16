@@ -186,3 +186,8 @@ New requirement recorded in M02:
 | ID | Requirement | Priority | Verify by |
 |---|---|---|---|
 | NFR-19 | Errors shall keep their domain (Win32, Winsock, HRESULT, KERNIVEX) and original code; the last-error value shall be captured immediately after the failing call. | Core | `unit_error_*`, `os_error_last_error_captured_immediately` |
+
+
+### M03/M04 incremental verification (17 December 2026)
+
+M03 local CTest evidence: 98/98, all 21 new cases repeated three times. FR-10/11/12 and FR-13 framing/parser portions, FR-34/35 queue/buffer accounting have local M03 component-test evidence; end-to-end transport/workload portions remain pending. M04 implements FR-01–05 process/control behavior; status **UNVERIFIED** pending the 20 new native tests (expected 118 full suite). NFR-04/05/08 remain partial until integrated runtime verification. No later requirements are marked complete by this patch.

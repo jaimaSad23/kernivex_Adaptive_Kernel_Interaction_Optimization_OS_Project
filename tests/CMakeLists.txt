@@ -1,5 +1,5 @@
 # =============================================================================
-# KERNIVEX - tests (M01 through M03), run with:  ctest --test-dir build --output-on-failure
+# KERNIVEX - tests (M01 through M04), run with:  ctest --test-dir build --output-on-failure
 #
 # Labels:
 #   unit        pure logic, no Windows I/O
@@ -23,8 +23,10 @@ add_executable(kernivex_tests
     test_m02_json_log.cpp
     test_m02_operations.cpp
     test_m03_memory.cpp
-    test_m03_protocol.cpp)
+    test_m03_protocol.cpp
+    test_m04_session.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
+add_dependencies(kernivex_tests kernivex_consumer)
 
 # --- Unit and capability tests: one CTest test per registered test name -----
 set(KX_UNIT_TESTS
@@ -144,10 +146,37 @@ foreach(test_name IN LISTS KX_M03_TESTS)
     set_tests_properties(${test_name} PROPERTIES LABELS "m03" TIMEOUT 30)
 endforeach()
 
+set(KX_M04_TESTS
+    m04_identity_and_names
+    m04_current_user_dacl
+    m04_quoting_and_deadline
+    m04_lifecycle
+    m04_handshake_payload_validation
+    m04_control_first_instance_and_budget
+    m04_control_round_trip
+    m04_control_fragmentation
+    m04_control_rejects_malformed_frames
+    m04_connect_and_accept_timeout
+    m04_control_cancel_read_timeout
+    m04_reject_foreign_pid
+    m04_spawn_failure
+    m04_real_session_shutdown
+    m04_reject_wrong_token
+    m04_handshake_timeout
+    m04_child_exit_before_connect
+    m04_ignored_shutdown_terminates_child
+    m04_unexpected_peer_exit
+    m04_repeated_sessions_release_budget)
+
+foreach(test_name IN LISTS KX_M04_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m04;integration" TIMEOUT 60)
+endforeach()
+
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
 set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
-    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS})
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS})
 list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
 add_test(NAME unit_test_list_matches
     COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
@@ -178,7 +207,7 @@ kx_add_cli_test(cli_bench_help kernivex_bench "--help" 0
 kx_add_cli_test(cli_bench_help_short kernivex_bench "-h" 0
     STDOUT "Usage: kernivex_bench")
 kx_add_cli_test(cli_bench_version kernivex_bench "--version" 0
-    STDOUT "kernivex_bench 0\\.3\\.0 \\(milestone M03")
+    STDOUT "kernivex_bench 0\\.4\\.0 \\(milestone M04")
 kx_add_cli_test(cli_bench_no_action kernivex_bench "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_unknown_option kernivex_bench "--bogus" 2
@@ -197,7 +226,7 @@ kx_add_cli_test(cli_bench_probe_json kernivex_bench "--probe-capabilities|--json
 kx_add_cli_test(cli_demo_help kernivex_demo "--help" 0
     STDOUT "Usage: kernivex_demo")
 kx_add_cli_test(cli_demo_version kernivex_demo "--version" 0
-    STDOUT "kernivex_demo 0\\.3\\.0 \\(milestone M03")
+    STDOUT "kernivex_demo 0\\.4\\.0 \\(milestone M04")
 kx_add_cli_test(cli_demo_no_action kernivex_demo "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_demo_unknown_option kernivex_demo "--bogus" 2

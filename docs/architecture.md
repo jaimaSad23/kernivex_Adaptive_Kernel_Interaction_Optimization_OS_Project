@@ -289,3 +289,17 @@ The file-read stage (log reader in the demo) gets two interchangeable backends b
 | `ioring` | only if the start-up probe reports ring creation and `IORING_OP_READ` support | k reads queued, then **one** `SubmitIoRing` call; completions popped with `PopIoRingCompletion` |
 
 Rules: the probe runs at every start (results may differ between runs); the ring functions are resolved with `GetProcAddress`, never imported; only READ (and, if used, file/buffer registration and CANCEL, all reported supported) is used — write and flush are untested and excluded; a buffer is reused only after its completion has been popped (the ring equivalent of IO-I1); any ring failure switches the stage to `overlapped_iocp` and is reported. No claim of kernel system-call reduction is made unless ETW measurements (M19) show it.
+
+
+## Appendix — M04 concrete control-plane contract
+
+The M03 header (40 bytes, v1, CRC-32, little endian) and assigned type IDs are unchanged. M04 uses these payloads and separate control sequences; they are implementation decisions for the previously unspecified control-message payloads:
+
+| Message | Payload bytes | Meaning |
+|---|---:|---|
+| HELLO | 32 | session id (16) then token (16), sent by producer only after validating child PID |
+| HELLO_ACK | 32 | exact echo of id and token from consumer |
+| SHUTDOWN | 16 | session id |
+| SHUTDOWN_ACK | 16 | session id |
+
+Each direction starts at sequence 1; no gaps/reuse; epoch 1 during M04; enqueue QPC field 0 for these control frames. Consumer validates header version and session ID; producer checks ACK ID and token. The pipe is `\\.\pipe\kernivex-<32 lowercase hex digits>-control`. One control owner/thread and one budgeted frame slot per endpoint, no data transport or IOCP association. A received view is borrowed until the next channel operation. READY -> DRAINING is permitted only for zero-data control-only shutdown. M05+ must provide data-plane drain before shutdown and M13 must use the current committed epoch. The runtime calls the control channel only with bounded deadlines. Cancellation drains the submitted operation before return; exceptional inability to retire ends the process without unwinding the active buffer; a private kill-on-close job protects its child. The job must accept assignment; otherwise startup fails with the captured Windows error. See development status §14 for limitations.

@@ -1,6 +1,6 @@
 # KERNIVEX — Testing, Benchmark and Ablation Plan
 
-Version 0.4 (M02) · 17 December 2026 · The standalone capability probe has been run locally (docs/environment_report.md). The CTest suite **passed 77/77 locally** after M02 (40 from M01 + 37 from M02; docs/development_status.md §12). M03 workspace results are recorded in development_status.md section 13. Laptop evidence is pending for M03 and subsequent milestones.
+Version 0.5 (M04) · 17 December 2026 · Author laptop: M02 77/77 and M03 **98/98** passed; M03 cases 21/21 repeated three times (4.90 s) and full suite 7.25 s. Managed-workspace 96/98 recorded separately in development_status.md §13. M04 expected 118 cases, native verification pending.
 
 ## 1. Rules
 
@@ -223,3 +223,7 @@ ctest --test-dir build --output-on-failure 2>&1 | Tee-Object -FilePath logs\ctes
 | Async ownership | unit_op_valid_lifecycle, unit_op_invalid_transitions_and_duplicates, unit_op_cancel_is_not_retirement, unit_registry_lookup_release_and_capacity, unit_registry_shutdown_quarantines_in_flight, os_op_real_cancel_of_pending_connect, os_op_real_overlapped_file_read | legal/illegal transitions, duplicate completions, cancel ≠ retirement, owner lookup, never freeing in-flight operations, quarantine at shutdown deadline, with real Windows operations |
 
 All M02 tests have CTest timeouts (30 s unit, 60 s os) and every internal wait is bounded (5 s).
+
+## M04 verification (pending author execution)
+
+Run `ctest --test-dir build -L m04 --repeat until-fail:3 --output-on-failure` and then the full suite. Expected 20 new cases and 118 total (standard options). T-INT-01: real session and repeated-session tests. T-INT-02: handshake timeout. T-INT-03: reject foreign PID. T-INT-04: ignored shutdown, observe actual owned child termination. T-INT-05: child exit before connection and unexpected exit after READY. Control-channel fragment/CRC/version/sequence, DACL, budget, startup failure and cancellation tests provide supporting coverage; data-plane-specific requirements remain pending M05+. Test-only fault injection is in `tests/test_m04_session.cpp`, never in the production consumer. The emergency process-fatal branch for an operation that cannot be retired is not claimed execution-tested. All prior CTest cases remain registered (version regexes updated for M04).

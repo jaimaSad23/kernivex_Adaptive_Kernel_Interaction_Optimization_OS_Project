@@ -4,9 +4,9 @@ This file is the **official record of what is verified**. A feature moves to PAS
 
 Status words: **PASS** · **FAIL** · **UNSUPPORTED** (capability absent) · **UNTESTED** · **BLOCKED** · **UNVERIFIED** (written/designed, no local evidence) · **NOT STARTED**.
 
-Last updated: 17 December 2026. M02 remains the verified laptop baseline (77/77). M03 source is available for local verification.
+Last updated: 17 December 2026. M03 is the verified laptop baseline (98/98). M04 implementation is pending native Windows build and test. Git checkpoints are not asserted without author confirmation.
 
-> M01 established the build and capability probes. M02 added core utilities and the Windows API reference. M03 adds the protocol and bounded memory components.
+> M01 established the build and capability probes. M02 added core utilities and the Windows API reference. M03 adds the protocol and bounded memory components. M04 adds secure session/process and control-plane infrastructure.
 
 ---
 
@@ -19,8 +19,8 @@ The authoritative plan is `docs/project_spec.md` §8 (eight weeks, including M10
 | M00 | Project specification | **DONE** (committed) | Author's confirmation, 16 Dec 2026 |
 | M01 | Build skeleton, `--help`, x64 rejection, capability verification, initial CTest | **DONE** — locally verified, committed and pushed (author's confirmation, 17 Dec 2026; commit hash not recorded here) | §8–§9 |
 | M02 | Core utilities + unit-test infrastructure + `docs/windows_api_reference.md` | **LOCALLY VERIFIED — Git commit pending** | §11, §12 |
-| M03 | Frame codec, CRC-32, buffer pool, bounded queue, budget | NOT STARTED | — |
-| M04 | Process lifecycle, secure session, control channel | NOT STARTED | — |
+| M03 | Frame codec, CRC-32, buffer pool, bounded queue, budget | **LOCALLY VERIFIED — Git commit not confirmed** | §13 |
+| M04 | Process lifecycle, secure session, control channel | **IMPLEMENTED — UNVERIFIED on laptop** | §14 |
 | M05 | Named-pipe transport (sync) | NOT STARTED | — |
 | M06 | Loopback TCP transport | NOT STARTED | — |
 | M07 | Shared-memory SPSC ring + events | NOT STARTED | — |
@@ -273,7 +273,7 @@ Not recorded by this evidence: build warnings (no log captured), per-round ping-
 
 | # | Limitation | Where it still applies | Planned resolution |
 |---|---|---|---|
-| L1 | Operations that never complete are leaked by the M01 probes (their own ad-hoc paths) | `src/telemetry/probe_*.cpp`, `probes/capability_probe.cpp` (unchanged) | Runtime code uses `OperationRegistry` quarantine: M04 (control channel), M10 (IOCP engine). Probes may stay as they are (diagnostic only) |
+| L1 | Operations that never complete are leaked by the M01 probes (their own ad-hoc paths) | `src/telemetry/probe_*.cpp`, `probes/capability_probe.cpp` (unchanged) | M04 uses single-owner event retirement and fatal fail-closed teardown (§14), not registry quarantine; M10 must use a safe multi-operation registry. Probes remain diagnostic only. |
 | L2 | IOCP probe may free an operation when an unexpected packet arrives | IOCP probes (unchanged) | M10 dispatches every packet through `OperationRegistry::find()` |
 | L3 | Cancel request vs final status conflated | **Resolved in `OverlappedOperation`** (verified by `unit_op_cancel_is_not_retirement` and `os_op_real_cancel_of_pending_connect`). Probes unchanged. | Use the abstraction in M10 |
 | L4 | I/O ring entries built but not yet submitted when a batch fails | I/O ring probes | M10B |
@@ -303,4 +303,24 @@ Version 0.3.0. Author verification pending. The M02 laptop baseline remains 77/7
 
 M03 uses the existing C++20/MSVC x64 build, Windows SDK, M02 Result/Error and CTest harness. No package installation is required. Transport reads/writes, process lifecycle and control handshakes await later milestones. The probe cleanup limitations in section 12.2 still apply.
 
-Managed workspace verification (17 December 2026). MSVC 19.52.37032 x64, SDK 10.0.26100.0, CMake 4.5.1, Ninja Release, two build jobs. All 21 M03 tests passed on three consecutive executions per case. The complete suite passed 96/98. The standalone child pipe connection timed out (Windows 258) and the M02 socket-close test terminated with invalid-handle status (0xC0000008 in the original M02 executable). Both failures also occurred with the original M02 executables in this workspace. The cause of the environment difference is unconfirmed. Preserve both tests. Record the author's full CTest result here before advancing to M04.
+Managed workspace verification (17 December 2026). MSVC 19.52.37032 x64, SDK 10.0.26100.0, CMake 4.5.1, Ninja Release, two build jobs. All 21 M03 tests passed on three consecutive executions per case. The complete suite passed 96/98. The standalone child pipe connection timed out (Windows 258) and the M02 socket-close test terminated with invalid-handle status (0xC0000008 in the original M02 executable). Both failures also occurred with the original M02 executables in this workspace. The cause of the environment difference is unconfirmed. Preserve both tests. See the author's actual results immediately below.
+
+
+### 13.1 Author's actual Windows verification (17 December 2026)
+
+Source patch SHA-256: `63610e87f897213141ab006447b8db02beb10894bd865ca1bae983f8bae3f2d2`. The author's PowerShell verified this checksum before extraction. MSVC 19.52.37032.0 x64, SDK 10.0.26100.0, CMake/Ninja Release. Configuration succeeded; build completed 83/83 steps. All 21 M03 CTest cases passed three consecutive executions per case (4.90 s total). The complete CTest suite passed **98/98** (7.25 s, zero failures), including the 77 prior tests and both cases that failed in the managed workspace. The managed-workspace cause is not established. M03 is locally verified. Commit/push not confirmed in the provided evidence. ETW remains unverified; no performance or syscall-reduction result is claimed.
+
+## 14. M04 — process lifecycle and independent control channel
+
+Implementation files: `include/kernivex/process/{identity,child_process,control_channel,session}.hpp`, `src/process/{identity,child_process,control_channel,session}.cpp`, `apps/consumer/main.cpp`. New internal `kernivex_consumer.exe` starts only with the public 128-bit session identifier. Production child has no test-fault switches.
+
+- Secure ID and independent token: two BCryptGenRandom calls, lowercase 32-digit ID; protected current-user-only DACL; first-instance and remote-client rejection; producer validates child PID before sending the token. The same Windows user remains a trust boundary, not a hostile-user sandbox. Token is not in command line or logs. See architecture §4/§5/§10 and the M04 wire appendix.
+- CreateProcessW uses an explicit absolute executable path, quoted executable/ID, no inherited handles, suspended creation, private kill-on-close job, then resumes the child. Job assignment failure aborts startup (no fallback to an unsupervised child); restrictive host jobs can therefore be a reported blocker.
+- HELLO/HELLO_ACK authenticate session identity, token and existing header version. Control sequence starts at 1 per direction and is strictly monotonic, distinct from DATA sequencing. Both use epoch 1 in M04. No production data sent. READY -> DRAINING is a documented control-only zero-data shutdown; later runtime must drain its data plane and use committed epoch before calling shutdown.
+- Control channel uses one 16 KiB budgeted M03 buffer per endpoint and a single owner/thread, event-based OVERLAPPED byte transfers, exact read/write loops, absolute deadlines and strict frame validation. Receive views borrow the slot until the next channel operation; copy any needed content before reuse. No blocking FlushFileBuffers. No IOCP association for this handle. Partial/failed frames close the channel. Budget charge lasts until channel destruction. Security-descriptor and object metadata are bounded separately from the application-buffer ledger.
+- Cancellation uses CancelIoEx followed by a dedicated event wait and GetOverlappedResult; no stack OVERLAPPED or buffer is released while pending. If retirement cannot be proved within 2 s, terminate this run without unwinding the operation; kill-on-close job protects the owned consumer. This intentionally sacrifices run availability, not buffer safety. The exceptional process-fatal path is not locally tested. This single-owner event path is separate from M02's multi-operation registry; M10 must still resolve completion-dispatch lifetime and concurrent cancellation limitations. Existing probes remain unchanged.
+- Cooperative SHUTDOWN/ACK, bounded wait for child exit, then close. Failure closes the channel and terminates only the owned child, waits up to 2 s, with an additional bounded destructor/job fallback if necessary. Unexpected peer exit is a runtime error; protocol failures exit 3; deadline expiry exit 4. Windows scheduling/process creation and driver teardown are not hard real-time guarantees.
+
+### 14.1 Verification gate (pending)
+
+Expected CTest count **118 = 98 existing + 20 M04** with standard options. Tests include actual process creation/handshake/shutdown, identity and DACL, first instance, wrong PID/token, bad version/CRC/sequence, fragmented control frames, bounded connection/read cancellation, ignored shutdown, unexpected exit, repeated sessions and budget recovery. The test-only fault child is dispatched exclusively by `kernivex_tests.exe`. All M04 tests have a 60-second CTest timeout. M01–M03 test behavior preserved; version regexes updated to 0.4.0 (M04). Run M04 label three times then full suite. Local MSVC compilation and native execution are **PENDING**; do not mark FR-01–05 PASS until actual results. No M05+ production transport or benchmark implemented.
