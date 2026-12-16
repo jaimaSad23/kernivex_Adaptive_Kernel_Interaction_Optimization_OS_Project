@@ -1,0 +1,14 @@
+# KERNIVEX Python dependencies (M00 draft, UNVERIFIED on the target laptop)
+#
+# Used by:
+#   dashboard/app.py          - local Flask dashboard on 127.0.0.1 (planned)
+#
+# scripts/run_benchmarks.py and scripts/analyze_results.py are planned to
+# use only the Python standard library (json, csv, statistics, subprocess,
+# argparse, random), so they add no packages here.
+#
+# Install inside a virtual environment (see docs/beginner_guide.md):
+#   python -m venv .venv
+#   .\.venv\Scripts\Activate.ps1
+#   python -m pip install -r requirements.txt
+Flask>=3.0,<4.0

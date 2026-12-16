@@ -1,0 +1,87 @@
+# =====================================================================
+# KERNIVEX .gitignore  (M00)
+# Rule of thumb: commit source, docs, tests, scripts and SMALL curated
+# results. Never commit build outputs, virtual environments, raw traces,
+# big generated data, local logs, secrets or personal IDE settings.
+# =====================================================================
+
+# ---------- C++ / CMake / Ninja build outputs ----------
+# Any directory whose name starts with "build" (build/, build-debug/, ...)
+build*/
+out/
+cmake-build-*/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+Testing/Temporary/
+compile_commands.json
+*.obj
+*.o
+*.lib
+*.exp
+*.ilk
+*.pdb
+*.idb
+*.ipch
+*.exe
+*.dll
+
+# ---------- Python ----------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---------- Local logs and test output ----------
+logs/
+*.log
+test_output/
+Testing/
+
+# ---------- ETW / tracing raw files (can be hundreds of MB) ----------
+*.etl
+*.etl.*
+traces/raw/
+
+# ---------- Generated datasets and raw benchmark output ----------
+data/generated/
+results/raw/
+*.tmp
+
+# ---------- Caches ----------
+.cache/
+*.cache
+
+# ---------- Secrets and credentials (never commit these) ----------
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+credentials*.json
+
+# ---------- IDE / editor local settings ----------
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.sln.docstates
+
+# ---------- Operating system clutter ----------
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---------- KEEP: small curated evidence ----------
+# results/curated/ is NOT ignored. The lines below re-include files there
+# even if a pattern above (for example *.log) would otherwise hide them.
+# Keep each curated file small (guideline: under 1 MB).
+!results/curated/
+!results/curated/**

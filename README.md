@@ -1,0 +1,93 @@
+# KERNIVEX
+
+**A Predictive and Uncertainty-Aware Joint Optimization Runtime for Adaptive I/O Batching and Dynamic Interprocess Communication on Windows**
+
+CSE323 Operating Systems project · native Windows · C++20 · MSVC · CMake/Ninja
+
+> **Status (M00, 16 December 2026): specification only.**
+> This repository currently holds documentation. **No implementation exists yet, and nothing has been built, run or verified on Windows.** Every feature described below is planned and **UNVERIFIED** until `docs/development_status.md` records real local evidence (build log, test output) for it.
+
+---
+
+## 1. What KERNIVEX is (in one paragraph)
+
+KERNIVEX is a reusable **user-space library** that helps **two cooperating Windows processes** send messages to each other efficiently. It can carry messages over three local transports (**named pipes**, **loopback TCP on 127.0.0.1**, and **shared memory**). It decides **how many messages to group into one send (batching)**, **how long to wait for a batch to fill**, **how many independent I/O operations may be outstanding**, **how to notify the other side**, and **when it is worth switching transport while running (live migration)**. A predictor forecasts the near-future workload from past observations only and estimates how uncertain that forecast is; the JACO-X optimizer scores whole configurations jointly and picks a safe one. A real **log-processing application** demonstrates the library, and a benchmark tool plus analyzer and a local dashboard show the results.
+
+## 2. What KERNIVEX is **not**
+
+- Not a new operating system, kernel driver, CPU scheduler or system-wide syscall interceptor.
+- Not a hard real-time system (no guaranteed deadlines; deadlines are *soft* and misses are measured).
+- No WSL, Docker, database, GPU or cloud computing. No administrator rights for normal use.
+- Not a claim of research novelty: the research gap is a **hypothesis** to be tested (see `docs/literature_review.md`).
+
+## 3. Planned repository layout
+
+Items marked *(M00)* exist now. Everything else is planned and will appear in later milestones.
+
+```
+CMakeLists.txt                 root build file (planned, M01)
+README.md                      this file (M00)
+.gitignore                     (M00)
+requirements.txt               Python packages for the dashboard (M00)
+docs/                          specification and guides (M00)
+  project_spec.md  proposal.md  architecture.md  requirements.md
+  algorithms.md    migration_protocol.md  testing.md
+  literature_review.md  beginner_guide.md  development_status.md
+  windows_api_reference.md     (planned, M02)
+include/kernivex/              public C++ headers (planned)
+src/                           library implementation (planned)
+apps/demo/                     log-processing demo -> build/kernivex_demo.exe (planned)
+apps/bench/                    benchmark tool      -> build/kernivex_bench.exe (planned)
+tests/                         unit and integration tests run by CTest (planned)
+benchmarks/                    benchmark profiles and calibration inputs (planned)
+scripts/                       benchmark runner and analyzer (Python, planned)
+dashboard/                     Flask dashboard on localhost (planned)
+results/curated/               small curated evidence that IS committed (planned)
+```
+
+## 4. Planned build and run commands (not usable until M01)
+
+These commands describe the *interface contract*. They will fail today because there is no source code yet.
+
+```powershell
+# In a 64-bit (x64) Visual Studio Developer PowerShell, from the repository root
+# (how to open one: docs/beginner_guide.md Part C.0). `cl` must say "for x64".
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+
+.\build\kernivex_bench.exe --help
+.\build\kernivex_bench.exe --mode drab --transport pipe --workload bursty --messages 100000 --size 256 --seed 1 --json
+.\build\kernivex_demo.exe --help
+
+python scripts\run_benchmarks.py --profile smoke --repeats 1
+python scripts\analyze_results.py --input results\raw --output results\curated
+python dashboard\app.py        # then open http://127.0.0.1:5000
+```
+
+The full command-line contract is in `docs/project_spec.md` §6.
+
+## 5. Documentation map
+
+| Document | What it answers |
+|---|---|
+| `docs/project_spec.md` | The single summary of scope, CLI contract, roadmap and risks |
+| `docs/proposal.md` | Short faculty proposal |
+| `docs/requirements.md` | Numbered functional and non-functional requirements |
+| `docs/architecture.md` | Modules, threads, data formats, state machines and invariants |
+| `docs/algorithms.md` | DRAB, CAMO, the forecaster/uncertainty estimator and JACO-X |
+| `docs/migration_protocol.md` | How a live transport switch works without losing messages |
+| `docs/testing.md` | Test plan, benchmark plan, baselines and ablations |
+| `docs/literature_review.md` | Verified references and the research-gap hypothesis |
+| `docs/beginner_guide.md` | Plain-English concepts and viva questions |
+| `docs/development_status.md` | What is actually verified, with evidence |
+
+## 6. Honesty and academic-integrity rules
+
+- Results and screenshots are never invented. Benchmark numbers appear only after they are produced on the author's laptop.
+- A feature counts as *working* only when `docs/development_status.md` shows local evidence for it.
+- This project was developed with help from an AI assistant (Claude). The author is responsible for understanding and being able to explain every claimed feature; follow your university's AI-use policy and disclose this assistance where required.
+
+## 7. License
+
+Not yet chosen. Until a license file is added, all rights are reserved by the author.
