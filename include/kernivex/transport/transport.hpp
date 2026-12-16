@@ -52,6 +52,7 @@ public:
     // Single owner, between batches only. SHM sender data notifications;
     // space notifications keep the sleep-flag protocol.
     virtual core::Result<void> set_notification(Notify mode) = 0;
+    virtual core::Result<void> enable_iocp() = 0;
     // Server opens before offering endpoint; TCP validates AUTH before accepting DATA.
     virtual core::Result<void> accept(DWORD expected_pid, HANDLE peer,
         const process::SessionToken& token, Deadline deadline) = 0;

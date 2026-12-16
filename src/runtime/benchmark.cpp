@@ -47,7 +47,7 @@ void config_json(core::JsonWriter& j,const BenchConfig& c) {
         .key("transport_start").string_value(transport::name(c.kind)).key("workload").string_value(workload::name(c.workload))
         .key("messages").uint_value(c.measurement.messages).key("size").uint_value(c.size).key("batch").uint_value(c.batch)
         .key("seed").uint_value(c.seed).key("deadline_us").uint_value(c.measurement.deadline_us)
-        .key("exec").string_value("sync").key("queue_depth").uint_value(1).key("max_wait_us").uint_value(c.max_wait_us)
+        .key("exec").string_value(c.measurement.iocp?"iocp":"sync").key("queue_depth").uint_value(1).key("max_wait_us").uint_value(c.max_wait_us)
         .key("consumer_delay_us").uint_value(c.measurement.consumer_delay_us).key("timeout_s").uint_value(c.measurement.timeout_s)
         .key("notify");
     if(c.kind==transport::Kind::shm) j.string_value(transport::name(c.notify)); else j.null_value();
@@ -116,9 +116,10 @@ core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& a) {
         if(notify==transport::name(n)) {c.notify=n;found=true;}
     if(!found) return usage("unknown notification strategy");
     const auto exec=a.string_value("--exec").value_or("sync");
-    if(exec=="iocp") return usage("IOCP execution is not implemented yet (M10)");
-    if(exec!="sync") return usage("unknown execution mode");
-    if(number("--queue-depth",1)!=1) return usage("queue depth > 1 is not implemented yet (M10)");
+    if(exec!="sync"&&exec!="iocp") return usage("unknown execution mode");
+    c.measurement.iocp=exec=="iocp";
+    if(c.measurement.iocp&&c.kind==transport::Kind::shm) return usage("IOCP only valid for pipe/socket; shared memory uses events");
+    if(number("--queue-depth",1)!=1) return usage("queue depth > 1 requires independent file reads, not an ordered benchmark stream");
     return c;
 }
 core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
@@ -131,6 +132,7 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
        c.workload<workload::Kind::steady||c.workload>workload::Kind::slow_consumer||
        c.notify<transport::Notify::per_message||c.notify>transport::Notify::grouped||
        c.seed>static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)())||
+       (c.measurement.iocp&&c.kind==transport::Kind::shm)||
        (c.mode==Mode::static_one&&c.batch!=1)||(c.mode!=Mode::fixed&&c.max_wait_us)) return usage("invalid configuration");
     const auto d=process::after(std::chrono::seconds(static_cast<std::int64_t>(c.measurement.timeout_s)));
     memory::Budget budget;

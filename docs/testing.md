@@ -262,3 +262,20 @@ Expected 151 = 133 previous + 18 new tests; `ctest --test-dir build -L benchmark
 | cli_bench_m08_invalid_size, cli_bench_m09_invalid_notify, cli_bench_m09_future_exec, cli_bench_m09_invalid_static_batch | Bounds, conflicting transport/notify, planned IOCP, static batch restrictions |
 
 Native tests are not yet executed by the author. Measured output is not a research result until repeatable, controlled experiments in M18. Inspect JSON `counts.scope`, `memory.scope`, `offer_lag_us` and `elapsed_ns` before interpreting comparisons.
+
+
+## M10–M10B verification gate
+
+M09 native verification succeeded after the `platform.hpp` before `psapi.h` correction: 151/151, 16.81 s. Preserve those cases. New suite: 164 total, 13 added.
+
+| Cases | Coverage |
+|---|---|
+| m10_pipe_iocp_benchmark, m10_socket_iocp_benchmark | Actual cross-process IOCP delivery; compare deterministic checksum/bytes against sync; GQCS completion counts, no event-reset data-path calls |
+| m10_iocp_cancel_retires_pending_read | Real pipe read timeout, CancelIoEx, failed completion packet with ERROR_OPERATION_ABORTED, then reuse same storage for successful read |
+| m10_file_depth_and_order, m10_file_empty_and_budget, m10_file_invalid_requests | Real disk reads at depths 1/2/4/8/16, final partial read, exact order, budget reclamation, invalid/overlapping offsets and buffers, elapsed deadline |
+| m10_measurement_execution_wire | Version-2 IOCP flag, version-1 compatibility, rejection of invalid flag and SHM IOCP |
+| m10b_ring_group_or_fallback | Actual ring reads or reported safe IOCP fallback, compare all bytes; native ring path requires 5 submissions for 20 reads, 20 CQEs |
+| m10b_adaptive_file_order_and_limits, m10b_depth_controller | Both file backends, adaptive group bounds, exact file output, deterministic threshold rule |
+| cli_bench_m10_pipe_iocp, cli_bench_m10_socket_iocp, cli_bench_m10_shm_rejects_iocp | Live CLI, success JSON, infeasible configuration rejection |
+
+Run `ctest --test-dir build --output-on-failure`; record ring test details with `ctest --test-dir build -R m10b_ring_group_or_fallback -V`. All new C++ cases timeout 120 seconds, CLI cases use existing bounded CLI harness. Native gate pending. No kernel transitions measured.

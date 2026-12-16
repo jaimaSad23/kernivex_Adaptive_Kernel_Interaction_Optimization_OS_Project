@@ -54,6 +54,7 @@ core::Result<std::unique_ptr<transport::ITransport>> begin_data(process::Produce
     if (!step) return step.error();
     step = data.value()->accept(session.child_pid(), session.child_handle(), session.identity().token, d);
     if (!step) return step.error();
+    if(measured&&measured->iocp) {step=data.value()->enable_iocp();if(!step) return step.error();}
     auto frame = session.control()->receive(d);
     if (!frame) return frame.error();
     if (frame.value().fields.type == Type::error) return decode_peer_error(frame.value().payload);
@@ -121,6 +122,7 @@ core::Result<void> consume_session(process::ConsumerSession& session, const memo
     if(!offer) return offer.error();
     auto data = transport::connect(offer.value(), session.identity(), initial_epoch, budget, d);
     if (!data) return data.error();
+    if(measured&&measured->iocp) {auto enabled=data.value()->enable_iocp();if(!enabled) return enabled.error();}
     // Control receive borrows storage; copy before another control operation.
     std::array<std::uint8_t,MeasuredOffer{}.size()> echo{};
     std::copy(offered.begin(),offered.end(),echo.begin());

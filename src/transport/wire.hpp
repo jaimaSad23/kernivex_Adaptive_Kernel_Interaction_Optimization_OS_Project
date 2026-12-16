@@ -26,6 +26,7 @@ public:
     virtual core::Result<void> finish(Deadline) = 0;
     virtual void close() noexcept = 0;
     virtual core::Result<void> set_notification(Notify) { return failure("notification","not a shared-memory sender"); }
+    virtual core::Result<void> enable_iocp() { return failure("IOCP","unsupported transport"); }
     Stats counters{};
 };
 // Byte-stream read and write are exact or terminal; never retry a partial

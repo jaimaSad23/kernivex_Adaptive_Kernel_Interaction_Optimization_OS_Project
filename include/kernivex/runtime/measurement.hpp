@@ -12,6 +12,7 @@ struct MeasurementConfig {
     std::uint64_t deadline_us=1000;
     std::uint64_t consumer_delay_us=0;
     std::uint64_t timeout_s=120;
+    bool iocp=false;
     bool operator==(const MeasurementConfig&) const = default;
 };
 struct MeasurementReport {
@@ -21,7 +22,7 @@ struct MeasurementReport {
     transport::Stats counters{};
     bool operator==(const MeasurementReport&) const = default;
 };
-using MeasuredOffer=std::array<std::uint8_t,52>;
+using MeasuredOffer=std::array<std::uint8_t,60>;
 using MeasuredFeedback=std::array<std::uint8_t,232>;
 core::Result<MeasuredOffer> encode_measured_offer(transport::Offer offer, MeasurementConfig config);
 core::Result<MeasurementConfig> decode_measured_config(std::span<const std::uint8_t> bytes);

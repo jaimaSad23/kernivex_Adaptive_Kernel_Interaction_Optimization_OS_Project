@@ -4,7 +4,7 @@ This file is the **official record of what is verified**. A feature moves to PAS
 
 Status words: **PASS** · **FAIL** · **UNSUPPORTED** (capability absent) · **UNTESTED** · **BLOCKED** · **UNVERIFIED** (written/designed, no local evidence) · **NOT STARTED**.
 
-Last updated: 17 December 2026. M07 is the verified laptop baseline (133/133). M08–M09 are implemented and pending native Windows build and test. Git checkpoints are not asserted without author confirmation.
+Last updated: 17 December 2026. M09 is the verified laptop baseline (151/151). M10–M10B are implemented and pending native Windows build and test. Git checkpoints are not asserted without author confirmation.
 
 > M01 established the build and capability probes. M02 added core utilities and the Windows API reference. M03 adds the protocol and bounded memory components. M04 adds secure session/process and control-plane infrastructure.
 
@@ -24,10 +24,10 @@ The authoritative plan is `docs/project_spec.md` §8 (eight weeks, including M10
 | M05 | Named-pipe transport (sync) | **LOCALLY VERIFIED — Git commit not confirmed** | §15.2 |
 | M06 | Loopback TCP transport | **LOCALLY VERIFIED — Git commit not confirmed** | §15.2 |
 | M07 | Shared-memory SPSC ring + events | **LOCALLY VERIFIED — Git commit not confirmed** | §15.2 |
-| M08 | Instrumentation, workloads, static/fixed modes, JSON | **IMPLEMENTED — UNVERIFIED on laptop** | §16 |
-| M09 | Fixed + queue-adaptive batching, grouped notifications | **IMPLEMENTED — UNVERIFIED on laptop** | §16 |
-| M10 | OVERLAPPED/IOCP execution mode + cancellation | NOT STARTED | — |
-| M10B | Adaptive I/O Ring **read** submission batching (file-read stage), probe + OVERLAPPED/IOCP fallback | NOT STARTED (planned) | — |
+| M08 | Instrumentation, workloads, static/fixed modes, JSON | **LOCALLY VERIFIED — Git commit not confirmed** | §16.1 |
+| M09 | Fixed + queue-adaptive batching, grouped notifications | **LOCALLY VERIFIED — Git commit not confirmed** | §16.1 |
+| M10 | OVERLAPPED/IOCP execution mode + cancellation | **IMPLEMENTED — UNVERIFIED on laptop** | §17 |
+| M10B | Adaptive I/O Ring **read** submission batching (file-read stage), probe + OVERLAPPED/IOCP fallback | **IMPLEMENTED — UNVERIFIED on laptop** | §17 |
 | M11 | Log-processing demo | NOT STARTED | — |
 | M12 | DRAB (uses measured timer overshoot) | NOT STARTED | — |
 | M13 | Migration protocol + threshold-migration | NOT STARTED | — |
@@ -366,3 +366,24 @@ Version 0.9.0. Implementation is pending native compilation and execution. Sourc
 ### 16.1 Verification gate
 
 18 new CTest cases (11 C++ registered + 7 CLI), 151 total with standard options. Label `benchmark` selects all 18. Includes integer histogram quantile accuracy, deterministic workload schedule/bounds, measured wire validation and counter deltas; all six workloads across three separate-process transports, fixed limits, real queue-adaptive backpressure, all four notification modes across processes, 1 million same-process cross-thread handoffs across four policies with batch larger than ring, CLI JSON success and timeout, invalid options. M07 warning correction does not change test behavior. All original 133 tests retained; version regexes updated and no-action diagnostic updated to reflect available benchmark actions. Native verification pending. Local declaration-only Clang C++20 syntax check passed; portable logic harness verified histogram accuracy, six deterministic workload generators, measurement wire/counters and config validation. This is not an MSVC/SDK compile or native transport execution. Existing M01/M02 exceptional async ownership limitations remain tracked for M10/M10B. DRAB/M13+ need interval feedback, live control and migration changes; only final feedback implemented here.
+
+
+### 16.1 Author's native M09 verification (17 December 2026)
+
+The initial CTest run used M07 binaries against M09 registrations; 19 tests failed. Fresh configuration `build-m09` selected 0.9.0 M09 and exposed the missing platform header before `<psapi.h>` in `src/telemetry/process_stats.cpp`. The one-file header correction was applied. Remaining compilation completed 55/55 steps; `kernivex_bench --version` returned 0.9.0 M09 Release MSVC 19.52.37032.0 x64. The full CTest suite passed **151/151** in 16.81 s (18 benchmark cases, including all six workload profiles, notification tests and the million-handoff test). Author's submitted log: `Pasted text(7).txt`. The final shell expression was mistyped `$LASTEXITCODEm`, so no separate exit code was captured; CTest explicitly reports all tests passing. No independent benchmark performance comparison or manual smoke-run result was supplied. Git commit/push not confirmed. Earlier pending gates are historical.
+
+## 17. M10–M10B — bounded IOCP dispatch and file reader (native gate pending)
+
+- `io/completion_port.hpp/.cpp`: one private completion port per associated file/pipe/socket, single calling owner and fixed table of up to 16 slots. Each successful issue (including immediate success) is retired using GetQueuedCompletionStatus. Pointer/key matching, failed packets, partial issue failure, cancellation and drain are distinct. No user callback or allocation while requests are outstanding; borrowed buffers remain alive through return. On timeout/error request cancellation for remaining slots, record request/completion errors separately and drain for up to 2 additional seconds. Unprovable retirement terminates the run without stack unwinding. No skip-on-success. Multiple operations allowed only for disk reads with disjoint sorted offsets and nonoverlapping buffers.
+- `transport` pipe and TCP endpoints associate with IOCP after initial connect/auth; single ordered outstanding transfer, exact partial-transfer loops. Shared-memory remains event/ring-based. `--exec iocp` supported for pipe/socket; synthetic benchmarks have no independent file stage and require `--queue-depth 1`. Invalid combinations rejected. Control channel still uses verified M04 event-overlapped path. Selected data-path API counters now include GQCS calls (counted once under completion_queries) and cancellations, not actual NT syscalls.
+- `io/file_reader.hpp/.cpp`: bounded disk reader, up to 16 × 16 KiB reserved application buffer bytes, opens file with read sharing only, snapshot size, exact final partial chunk, disjoint offsets, retired results exposed in original offset order. `read_next(depth)` allows depth changes between groups. `read_next_adaptive` uses completed group duration only: start 1; increase by 1 below 2 ms, halve above 4 ms, otherwise retain, bounded by configured limit. These thresholds are an initial heuristic, not measured optimum. This stage will be integrated into the log demo in M11.
+- Runtime resolves I/O Ring exports, queries capabilities and READ support and creates small queues at each reader open. Only READ entries built; one nonwaiting SubmitIoRing per group; match unique tags, validate exact lengths, pop every submitted CQE before reuse. No registration, WRITE or flush. If capabilities/build/submit fail before submission or all CQEs have retired after error, discard/close ring and retry the same unread offset group through IOCP, retaining fallback reason/counters. Timeout drains for a two-second grace then fails the run; ambiguous submission/count/retirement cannot safely fall back and terminates without unwinding. No ring CANCEL implementation in this milestone; never treat CloseIoRing as retirement. Reports ring emulation flag. Completion polling currently Sleep(1) on empty CQ; no claim that ring is faster.
+- Existing M02 registry and old M01/standalone probe exceptional cleanup paths are not rewritten. Production IOCP does not use their unlocked raw pointers. Legacy probe/registry exceptional-lifetime limitations remain tracked for final audit; no assertion that all concurrency paths have been proven safe. Single-owner dispatcher does not provide multi-threaded completion workers.
+
+### 17.1 Verification
+
+Expected **164 CTest cases = 151 prior + 13 new** (10 M10, 3 M10B). All prior C++ test registrations retained. Historical `cli_bench_m09_future_exec` now tests invalid depth 2 on an ordered IOCP stream, because the previously planned `--exec iocp` is implemented. M09 measured-offer negative-version test now corrupts version to 99; v1 legacy decode retained and v2 tested explicitly. Version regexes updated.
+
+Sandbox: syntax-only GCC C++20 with temporary Win32 and I/O Ring declarations, including ring-enabled source, no MSVC SDK/link/native execution. Four dispatch scenarios passed in a temporary synthetic API harness (reverse-order completions, timeout/cancel retirement, partial issue failure, failed completion followed by remaining retirement); these are logic checks only, not native capability evidence. No harness/stub included in repository. The current user's Windows SDK/compiler results remain pending.
+
+Native gate: configure and build, run full CTest, then `ctest --test-dir build -R m10b_ring_group_or_fallback -V` and retain actual backend, ring submission/completion and fallback counters. A passing optional test alone does not prove I/O Ring ran; inspect its printed backend. On a supported ring, test expects 20 reads grouped in five submissions of four reads, identical bytes and no fallback. On unsupported/failed ring with safe fallback, test expects correct IOCP result and nonempty reason. Forced ring-failure injection and process-fatal retirement failure are not exercised. No ETW or syscall count evidence.

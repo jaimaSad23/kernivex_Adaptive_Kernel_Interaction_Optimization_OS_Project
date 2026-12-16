@@ -1,4 +1,5 @@
 #include "wire.hpp"
+#include "kernivex/io/completion_port.hpp"
 #include "kernivex/core/socket.hpp"
 #include <ws2tcpip.h>
 #include <algorithm>
@@ -95,6 +96,7 @@ public:
         ::SecureZeroMemory(wire.data(), wire.size());
         return r;
     }
+    core::Result<void> enable_iocp() override { return port_.attach(reinterpret_cast<HANDLE>(socket.get()),true); }
     core::Result<void> finish(Deadline d) override {
         if (expired(d)) return timeout("TCP shutdown");
         ++counters.shutdown_calls;
@@ -113,6 +115,12 @@ private:
         for (std::size_t offset = 0; offset < size;) {
             if (peer_exited(peer_, &counters)) return failure("TCP transfer", "child exited");
             if (expired(d)) return timeout("TCP transfer");
+            if(port_.attached()) {
+                io::Request request{writing?std::span<std::uint8_t>{}:input.subspan(offset),writing?output.subspan(offset):std::span<const std::uint8_t>{}};
+                auto r=port_.run(std::span(&request,1),counters,d,peer_);if(!r) return r.error();
+                if(!request.transferred) {if(!writing&&offset) return invalid("truncated frame stream");return failure(writing?"TCP transfer":"TCP EOF","zero transfer count");}
+                offset+=request.transferred;continue;
+            }
             const int count = static_cast<int>(size - offset);
             ++counters.submissions;
             if(writing) ++counters.write_calls; else ++counters.read_calls;
@@ -137,6 +145,7 @@ private:
         }
         return {};
     }
+    io::CompletionPort port_;
     std::uint32_t epoch_;
     HANDLE peer_ = nullptr;
 };

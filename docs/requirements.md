@@ -201,3 +201,8 @@ FR-20/21/22 implemented and pending corresponding native transport tests. FR-13/
 ### M07 native verification and M08–M09 implementation (17 December 2026)
 
 133/133 tests passed locally, including all 15 transport tests and three 100,000-message integrity cases. FR-20/21/22 have corresponding verified native transport evidence, FR-13/14/23 have transport-scope evidence; full paced workload matrix is now implemented but awaits M09 testing. FR-24, FR-30/31, FR-71/72 and the current CLI/JSON portion of FR-74 implemented, awaiting native verification. FR-33 count/bytes/oldest age/drain implemented; DRAB deadline guard and FR-36 overshoot calibration remain M12. FR-70 scope extended to selected actual data-path API families, not all runtime APIs. FR-73 NT syscall/context switch metrics unavailable until M19. M10–M21 not marked complete. See development_status §16 for measurement scope and limitations.
+
+
+### M10–M10B verification update (17 December 2026)
+
+M09 author CTest: 151/151 passed. M10/M10B FR-40–46 implementation awaiting native verification; pipe/TCP IOCP and independent disk-read groups, cancellation/drain, depth 1–16 between file groups, READ-only I/O Ring grouped submission with safe fallback. File stage is directly tested but M11 application integration pending. The ring test accepts a clearly reported fallback, so inspect actual backend before marking ring execution PASS. Unsafe/ambiguous retirement fails closed; no claim that arbitrary I/O driver hangs are recoverable. ETW/kernel counts remain unavailable. See development status §17.

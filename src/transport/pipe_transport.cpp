@@ -1,4 +1,5 @@
 #include "wire.hpp"
+#include "kernivex/io/completion_port.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -37,6 +38,7 @@ public:
         if (peer_exited(peer_, &counters)) return failure("data pipe accept", "child exited");
         return {};
     }
+    core::Result<void> enable_iocp() override { return port_.attach(pipe_.get()); }
     core::Result<void> finish(Deadline d) override {
         if (expired(d)) return timeout("data pipe finish");
         // EOS is framed. Do not call unbounded FlushFileBuffers; feedback
@@ -77,6 +79,13 @@ private:
         for (std::size_t offset = 0; offset < size;) {
             if (peer_exited(peer_, &counters)) return failure(context, "child exited");
             if (expired(d)) return timeout(context);
+            if(port_.attached()) {
+                io::Request request{write?std::span<std::uint8_t>{}:input.subspan(offset),write?output.subspan(offset):std::span<const std::uint8_t>{}};
+                auto r=port_.run(std::span(&request,1),counters,d,peer_);
+                if(!r) {if(!write&&offset&&stream_eof(r.error())) return invalid("truncated frame stream");return r.error();}
+                if(!request.transferred) return failure(context,"zero transfer count");
+                offset+=request.transferred;continue;
+            }
             ++counters.reset_calls;
             if (!::ResetEvent(event_.get())) return Error::last_win32("ResetEvent(data pipe)");
             OVERLAPPED op{}; op.hEvent = event_.get();
@@ -123,6 +132,7 @@ private:
         return {};
     }
     core::UniqueHandle pipe_, event_;
+    io::CompletionPort port_;
     HANDLE peer_ = nullptr; // borrowed from ProducerSession
 };
 core::Result<std::unique_ptr<Wire>> make_pipe(core::UniqueHandle pipe) {

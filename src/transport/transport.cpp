@@ -27,6 +27,10 @@ public:
         if (!sender_ || !ready_ || closed_ || eos_) return failure("notification","invalid endpoint state");
         return wire_->set_notification(mode);
     }
+    core::Result<void> enable_iocp() override {
+        if(!ready_||closed_||eos_) return failure("IOCP","invalid endpoint state");
+        return wire_->enable_iocp();
+    }
     core::Result<void> accept(DWORD pid, HANDLE peer, const process::SessionToken& token, Deadline d) override {
         if (!sender_ || ready_ || closed_) return failure("data accept", "invalid endpoint state");
         auto result = wire_->accept(pid, peer, token, d);

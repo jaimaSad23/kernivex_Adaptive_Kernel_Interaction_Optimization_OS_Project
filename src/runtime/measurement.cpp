@@ -23,22 +23,24 @@ core::Error invalid(const char* msg) { return core::Error::kernivex("measurement
 bool valid(MeasurementConfig c) {
     return c.messages>=1&&c.messages<=10000000&&c.deadline_us<=10000000&&c.consumer_delay_us<=100000&&c.timeout_s>=1&&c.timeout_s<=3600;
 }
-static_assert(MeasuredOffer{}.size()==12+5*8);
+static_assert(MeasuredOffer{}.size()==12+6*8);
 static_assert(MeasuredFeedback{}.size()==(1+4+latency_fields.size()+process_fields.size()+counter_fields.size())*8);
 }
 core::Result<MeasuredOffer> encode_measured_offer(transport::Offer o,MeasurementConfig c) {
-    if(!valid(c)) return invalid("invalid measurement settings");
+    if(!valid(c)||(c.iocp&&o.kind==transport::Kind::shm)) return invalid("invalid measurement settings");
     auto base=transport::encode_offer(o); if(!base) return base.error();
     MeasuredOffer b{}; std::copy(base.value().begin(),base.value().end(),b.begin());
-    std::size_t i=12; put(b,i,1);put(b,i,c.messages);put(b,i,c.deadline_us);put(b,i,c.consumer_delay_us);put(b,i,c.timeout_s);
+    std::size_t i=12; put(b,i,2);put(b,i,c.messages);put(b,i,c.deadline_us);put(b,i,c.consumer_delay_us);put(b,i,c.timeout_s);put(b,i,c.iocp?1:0);
     return b;
 }
 core::Result<MeasurementConfig> decode_measured_config(std::span<const std::uint8_t> b) {
-    if(b.size()!=MeasuredOffer{}.size()) return invalid("wrong measured offer size");
+    if(b.size()!=52&&b.size()!=MeasuredOffer{}.size()) return invalid("wrong measured offer size");
     auto o=transport::decode_offer(b.first(12)); if(!o) return o.error();
-    std::size_t i=12; if(get(b,i)!=1) return invalid("unknown measurement version");
+    std::size_t i=12; const auto version=get(b,i);
+    if((b.size()==52&&version!=1)||(b.size()==60&&version!=2)) return invalid("unknown measurement version");
     MeasurementConfig c{get(b,i),get(b,i),get(b,i),get(b,i)};
-    if(!valid(c)) return invalid("invalid measured offer fields");
+    if(version==2) {const auto exec=get(b,i);if(exec>1) return invalid("invalid execution mode");c.iocp=exec==1;}
+    if(!valid(c)||(c.iocp&&o.value().kind==transport::Kind::shm)) return invalid("invalid measured offer fields");
     return c;
 }
 MeasuredFeedback encode_measurement(const MeasurementReport& r) noexcept {

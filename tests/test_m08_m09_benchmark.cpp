@@ -96,7 +96,7 @@ KX_TEST(m08_measurement_wire_validation) {
     auto offer=take(runtime::encode_measured_offer({transport::Kind::shm,0,64},c));
     KX_CHECK(take(runtime::decode_measured_config(offer))==c);
     KX_CHECK(!runtime::decode_measured_config(std::span(offer).first(51)));
-    offer[12]=2;KX_CHECK(!runtime::decode_measured_config(offer));
+    offer[12]=99;KX_CHECK(!runtime::decode_measured_config(offer));
     runtime::MeasurementReport r;
     r.count=100;r.checksum=234;r.payload_bytes=200;r.deadline_misses=5;
     r.latency={100,500,600,800,1000};r.process={1,2,3,4,5};r.counters.submissions=105;r.counters.completions=104;

@@ -1,5 +1,5 @@
 # =============================================================================
-# KERNIVEX - root build file (Milestones M01-M09)
+# KERNIVEX - root build file (Milestones M01-M10B)
 #
 # Builds (into the build folder itself, e.g. build\):
 #   kernivex_bench.exe  - benchmark tool (--help, --version, --probe-capabilities)
@@ -18,11 +18,11 @@
 cmake_minimum_required(VERSION 3.25...4.5)
 
 project(kernivex
-    VERSION 0.9.0
+    VERSION 0.10.0
     DESCRIPTION "Predictive and uncertainty-aware joint optimization runtime for adaptive I/O batching and dynamic IPC on Windows"
     LANGUAGES CXX)
 
-set(KERNIVEX_MILESTONE "M09")
+set(KERNIVEX_MILESTONE "M10B")
 
 # -----------------------------------------------------------------------------
 # 1. Platform, compiler, generator and architecture guards
@@ -146,6 +146,8 @@ add_library(kernivex STATIC
     src/memory/buffer_pool.cpp
     src/memory/bounded_queue.cpp
     src/io/overlapped_op.cpp
+    src/io/completion_port.cpp
+    src/io/file_reader.cpp
     src/process/identity.cpp
     src/process/child_process.cpp
     src/process/control_channel.cpp
