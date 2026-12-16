@@ -9,7 +9,8 @@ CSE323 Operating Systems project · native Windows · C++20 · MSVC · CMake/Nin
 > - **M02 locally verified on Windows (77/77 CTest tests, 17 Dec 2026); commit pending:** RAII owners for handles/sockets/views, QPC clock with overflow-safe conversions and a cross-process ordering test, structured errors, extended CLI parser, hardened JSON writer, stderr logging, and the ownership foundation for asynchronous I/O; 77 CTest tests passed; `docs/windows_api_reference.md`.
 > - **M03 locally verified (0.3.0):** 98/98 tests passed, 21 new tests passed three times. Frame codec, incremental parser, sequence validation, reusable buffers, budget and bounded queue. See `docs/development_status.md` section 13.
 > - **M04 locally verified (0.4.0):** 118/118 tests passed, all 20 new cases repeated three times. Secure sessions, process creation, independent control pipe, handshake and bounded cooperative shutdown. Git checkpoint not confirmed.
-> - **M05–M07 implemented (0.7.0), awaiting native verification:** framed data over real named pipes, authenticated loopback TCP and a bounded shared-memory SPSC ring. Initial endpoint setup, final count/checksum agreement and cooperative shutdown use the M04 control channel. 15 new tests, 133 total. Benchmark modes and adaptive notification policies remain pending.
+> - **M05–M07 locally verified (0.7.0):** 133/133 full CTest tests passed on Windows, 15/15 transport cases, including three 100,000-message cross-process integrity tests. Git checkpoint not confirmed.
+> - **M08–M09 implemented (0.9.0), awaiting native verification:** paced synthetic workloads, measured benchmark results, static/fixed/queue-adaptive batching, four SHM notification policies. Expected 151 CTest cases. IOCP runtime, DRAB, migration and prediction remain planned.
 
 ---
 
@@ -55,7 +56,7 @@ results/curated/               small curated evidence that IS committed (planned
 
 ## 4. Build and run commands
 
-The build commands, `--help`, `--version` and `--probe-capabilities` work from M01 (verified locally). Benchmark runs, the demo, the Python tools and the dashboard arrive in later milestones; until then those commands are rejected or absent.
+The build and capability commands are verified locally through M07. The M08–M09 benchmark CLI is implemented and awaits native verification. The demo, Python tools and dashboard remain planned.
 
 ```powershell
 # In a 64-bit (x64) Visual Studio Developer PowerShell, from the repository root
@@ -67,12 +68,18 @@ ctest --test-dir build -L m02 --output-on-failure   # only the M02 tests
 ctest --test-dir build -L m03 --output-on-failure   # only the M03 tests
 ctest --test-dir build -L m04 --repeat until-fail:3 --output-on-failure
 ctest --test-dir build -L transport --output-on-failure
+ctest --test-dir build -L benchmark --output-on-failure
 
 .\build\kernivex_bench.exe --help
 .\build\kernivex_demo.exe --help
 
 .\build\kernivex_bench.exe --probe-capabilities
 .\build\capability_probe.exe
+
+# M08–M09 benchmark smoke runs (native verification pending):
+.\build\kernivex_bench.exe --mode static --transport pipe --messages 1000 --json
+.\build\kernivex_bench.exe --mode fixed --transport socket --workload bursty --batch 16 --messages 10000 --json
+.\build\kernivex_bench.exe --mode queue-adaptive --transport shm --notify grouped --messages 10000 --json
 
 # Planned (not implemented yet):
 python scripts\run_benchmarks.py --profile smoke --repeats 1

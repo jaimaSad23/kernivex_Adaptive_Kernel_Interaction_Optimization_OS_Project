@@ -196,3 +196,8 @@ M03 local CTest evidence: 98/98, all 21 new cases repeated three times. FR-10/11
 ### M05–M07 grouped implementation (native verification pending)
 
 FR-20/21/22 implemented and pending corresponding native transport tests. FR-13/14/23 integration verification pending; all workload variants await M08. FR-24 is partial implementation (sleep-flag only); M09 adds remaining notification policies and larger stress coverage. FR-34/35 component evidence retained; integrated transport accounting/backpressure pending. FR-70 scoped transport counters only; full instrumentation awaits M08. FR-40–46 and later optimization/migration requirements remain unverified. No benchmark improvement or measured syscall reduction claimed.
+
+
+### M07 native verification and M08–M09 implementation (17 December 2026)
+
+133/133 tests passed locally, including all 15 transport tests and three 100,000-message integrity cases. FR-20/21/22 have corresponding verified native transport evidence, FR-13/14/23 have transport-scope evidence; full paced workload matrix is now implemented but awaits M09 testing. FR-24, FR-30/31, FR-71/72 and the current CLI/JSON portion of FR-74 implemented, awaiting native verification. FR-33 count/bytes/oldest age/drain implemented; DRAB deadline guard and FR-36 overshoot calibration remain M12. FR-70 scope extended to selected actual data-path API families, not all runtime APIs. FR-73 NT syscall/context switch metrics unavailable until M19. M10–M21 not marked complete. See development_status §16 for measurement scope and limitations.

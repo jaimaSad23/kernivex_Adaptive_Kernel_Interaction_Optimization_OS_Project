@@ -32,7 +32,7 @@ public:
     core::Result<void> accept(DWORD pid, HANDLE peer, const process::SessionToken&, Deadline d) override {
         if (!pid || !active_) return failure("SHM accept", "invalid endpoint state");
         peer_ = peer;
-        if (peer_exited(peer_)) return failure("SHM accept", "child exited");
+        if (peer_exited(peer_, &counters)) return failure("SHM accept", "child exited");
         if (expired(d)) return timeout("SHM accept");
         // Peer readiness is confirmed over the independent authenticated
         // control channel. The producer must not publish before DATA_READY.
@@ -62,13 +62,34 @@ public:
         active_ = true;
         return {};
     }
+    core::Result<void> set_notification(Notify mode) override {
+        if (!sender_ || !active_ || mode<Notify::per_message || mode>Notify::grouped)
+            return failure("SHM notification", "invalid mode or endpoint");
+        notify_mode_=mode;
+        return {};
+    }
     core::Result<void> write(std::span<const std::uint8_t> bytes, Deadline d) override {
         if (!sender_ || !active_) return failure("SHM write", "invalid endpoint state");
+        std::size_t pending=0;
+        // In grouped modes flush a notification before waiting for ring space.
+        // Otherwise a batch larger than the ring could deadlock with a sleeping reader.
+        auto flush=[&]() -> core::Result<void> {
+            if (!pending) return {};
+            pending=0;
+            if (notify_mode_==Notify::per_message || notify_mode_==Notify::per_batch)
+                return signal(data_event.get());
+            return notify(consumer_sleeping,data_event.get());
+        };
         while (!bytes.empty()) {
             auto h = protocol::decode_header(protocol::Channel::data, bytes);
             if (!h) return h.error();
             const auto n = protocol::header_size + h.value().length;
             if (n > bytes.size()) return invalid("truncated batch in SHM write");
+            if (pending) {
+                auto available=inspect(true);
+                if(!available) return available.error();
+                if(!available.value()) { auto r=flush(); if(!r) return r.error(); }
+            }
             auto ready = wait_ready(true, d);
             if (!ready) return ready.error();
             const LONG64 tail = ready.value();
@@ -77,11 +98,14 @@ public:
             // Full barrier: all bytes are visible before advancing tail.
             ::InterlockedExchange64(counter(tail_offset), tail+1);
             ++counters.submissions; ++counters.completions;
-            auto signal = notify(consumer_sleeping, data_event.get());
-            if (!signal) return signal.error();
+            ++pending;
+            if (notify_mode_==Notify::per_message || notify_mode_==Notify::sleep_flag ||
+                (notify_mode_==Notify::grouped && pending>=8)) {
+                auto r=flush(); if(!r) return r.error();
+            }
             bytes = bytes.subspan(n);
         }
-        return {};
+        return flush();
     }
     core::Result<std::size_t> read(std::span<std::uint8_t> bytes, Deadline d) override {
         if (sender_ || !active_) return failure("SHM read", "invalid endpoint state");
@@ -135,11 +159,13 @@ private:
     std::uint8_t* slot(LONG64 index) const {
         return view.bytes()+slots_offset+(static_cast<std::uint64_t>(index)&(slots_-1))*protocol::max_frame;
     }
+    core::Result<void> signal(HANDLE event) {
+        ++counters.notifications;
+        if (!::SetEvent(event)) return Error::last_win32("SetEvent(SHM)");
+        return {};
+    }
     core::Result<void> notify(std::size_t offset, HANDLE event) {
-        if (load32(offset)) {
-            ++counters.notifications;
-            if (!::SetEvent(event)) return Error::last_win32("SetEvent(SHM)");
-        }
+        if (load32(offset)) return signal(event);
         return {};
     }
     // Return own counter when work/space available; nullopt when empty/full.
@@ -159,7 +185,7 @@ private:
         const auto sleeping = writing ? producer_sleeping : consumer_sleeping;
         const auto event = writing ? space_event.get() : data_event.get();
         while (!expired(d)) {
-            if (peer_exited(peer_)) return failure("SHM wait", "child exited");
+            if (peer_exited(peer_, &counters)) return failure("SHM wait", "child exited");
             auto result = inspect(writing);
             if (!result) return result.error();
             if (result.value()) return *result.value();
@@ -171,6 +197,7 @@ private:
             if (!result) return result.error();
             if (result.value()) return *result.value();
             HANDLE handles[]{event, peer_};
+            ++counters.wait_calls;
             const auto wait = ::WaitForMultipleObjects(peer_ ? 2u : 1u, handles, FALSE, process::remaining_ms(d));
             const auto error = wait == WAIT_FAILED ? ::GetLastError() : ERROR_SUCCESS;
             if (wait == WAIT_FAILED) return Error::win32("WaitForMultipleObjects(SHM)", error);
@@ -189,6 +216,7 @@ private:
     std::optional<memory::Budget::Reservation> charge_;
     bool sender_, active_ = false;
     std::uint32_t slots_;
+    Notify notify_mode_=Notify::sleep_flag;
     HANDLE peer_ = nullptr;
 };
 core::Result<core::UniqueHandle> new_event(const std::wstring& name, SECURITY_ATTRIBUTES& sa) {

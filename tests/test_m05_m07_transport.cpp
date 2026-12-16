@@ -147,7 +147,7 @@ KX_TEST(m05_pipe_accept_and_read_timeout) {
 KX_TEST(m05_pipe_fragmentation_and_corruption) {
     RawPipe p;
     std::array<std::uint8_t, 99> payload{};
-    std::fill(payload.begin(),payload.end(),0x39);
+    std::fill(payload.begin(),payload.end(),std::uint8_t{0x39});
     std::array<std::uint8_t, protocol::header_size + 99> wire{};
     KX_CHECK(protocol::encode(protocol::Channel::data, {protocol::Type::data,1,1,0},payload,wire));
     // Separate writes cross every header boundary and split payload.
@@ -252,4 +252,36 @@ KX_TEST(m07_shm_detect_owned_child_exit) {
     auto f=frame(1);
     error_code(sender->send_batch(std::span(&f,1),process::after(2s)),exit_code::kRuntimeError);
     sender.reset(); check(session->abort()); KX_CHECK(b.usage().current==0);
+}
+
+// One million total cross-thread handoffs, covering every notification policy
+// with a batch four times larger than the ring. Separate-process coverage is
+// provided by m09_real_notification_modes and the existing M07 100k test.
+KX_TEST(m09_shm_notification_million_handoffs) {
+    for(auto mode:{Notify::per_message,Notify::per_batch,Notify::sleep_flag,Notify::grouped}) {
+        Pair p(Kind::shm,8);
+        check(p.sender->set_notification(mode));
+        const auto d=process::after(45s);
+        constexpr std::uint64_t total=250000;
+        auto reader=std::async(std::launch::async,[&] {
+            for(std::uint64_t i=1;i<=total;++i) {
+                auto f=take(p.receiver->receive(d));KX_CHECK(f.fields.sequence==i);
+                if(i%8191==0) std::this_thread::sleep_for(1ms);
+            }
+        });
+        try {
+            std::array<protocol::FrameView,32> frames{};
+            for(std::uint64_t first=1;first<=total;) {
+                const auto count=static_cast<std::size_t>((std::min)(std::uint64_t(frames.size()),total-first+1));
+                for(std::size_t i=0;i<count;++i) frames[i]=frame(first+i);
+                check(p.sender->send_batch(std::span(frames).first(count),d));first+=count;
+                if(first%8192==1) std::this_thread::sleep_for(1ms);
+            }
+            reader.get();
+        } catch(...) {p.sender->close();if(reader.valid()) reader.wait();throw;}
+        KX_CHECK(p.sender->stats().submissions==total&&p.receiver->stats().submissions==total);
+        if(mode==Notify::per_message) KX_CHECK(p.sender->stats().notifications==total);
+        if(mode==Notify::per_batch) KX_CHECK(p.sender->stats().notifications<total);
+        KX_CHECK(p.sender->stats().late_wakeups==0&&p.receiver->stats().late_wakeups==0);
+    }
 }

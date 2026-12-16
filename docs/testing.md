@@ -245,3 +245,20 @@ One grouped transport checkpoint: 133 total = 118 previous + 15 new. Label `tran
 | m07_shm_detect_owned_child_exit | Kill only owned test child, detect failure and bounded cleanup |
 
 M08 must exercise all workload modes and accurate latency/CPU statistics. M09 must cover per-message/per-batch/grouped notifications and the planned million-handoff stress. M10 must cover real asynchronous data-path IOCP. These are not silently replaced by the current tests.
+
+
+## M08–M09 verification gate (native pending)
+
+Expected 151 = 133 previous + 18 new tests; `ctest --test-dir build -L benchmark --output-on-failure` selects the 18. `m08` selects 10, `m09` selects 8. The 1-million-handoff test (`slow`) has a bounded 240-second CTest timeout (45 s internal per notification strategy), remaining new C++ tests 150/240 s. Each benchmark has an internal deadline. M07 passed locally 15/15 (3.34 s), 133/133 total (12.72 s), exit 0. Preserve all regressions.
+
+| New cases | Purpose |
+|---|---|
+| m08_histogram_quantiles_and_bounds, m08_workloads_seed_and_bounds | Percentile error and max; seeded offered schedules, size limits and alternating phases |
+| m08_measurement_wire_validation, m08_scoped_counter_delta | Reject malformed config/report, exact field serialization and scoped counter arithmetic |
+| m08_bench_pipe_workloads, m08_bench_socket_workloads, m08_bench_shm_workloads | 18 actual producer/consumer sessions across all workloads, regenerate expected payload count/checksum, latency count and order, deadline misses and budget |
+| m09_fixed_batch_limits, m09_queue_adaptive_backpressure | Real batches with 64 KiB encoded cap, queue-only adaptive under slow reader |
+| m09_real_notification_modes, m09_shm_notification_million_handoffs | Four actual cross-process policy runs; total 1,000,000 same-process cross-thread handoffs over all four policies, batch 32 > ring 8, delays, exact sequences and wakeup checks |
+| cli_bench_m08_json, cli_bench_m09_json, cli_bench_m08_timeout | Real JSON schema, successful counts, failure exit and no fake success |
+| cli_bench_m08_invalid_size, cli_bench_m09_invalid_notify, cli_bench_m09_future_exec, cli_bench_m09_invalid_static_batch | Bounds, conflicting transport/notify, planned IOCP, static batch restrictions |
+
+Native tests are not yet executed by the author. Measured output is not a research result until repeatable, controlled experiments in M18. Inspect JSON `counts.scope`, `memory.scope`, `offer_lag_us` and `elapsed_ns` before interpreting comparisons.

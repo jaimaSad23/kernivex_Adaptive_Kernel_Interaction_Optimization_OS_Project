@@ -1,5 +1,5 @@
 # =============================================================================
-# KERNIVEX - tests (M01 through M07), run with:  ctest --test-dir build --output-on-failure
+# KERNIVEX - tests (M01 through M09), run with:  ctest --test-dir build --output-on-failure
 #
 # Labels:
 #   unit        pure logic, no Windows I/O
@@ -25,7 +25,8 @@ add_executable(kernivex_tests
     test_m03_memory.cpp
     test_m03_protocol.cpp
     test_m04_session.cpp
-    test_m05_m07_transport.cpp)
+    test_m05_m07_transport.cpp
+    test_m08_m09_benchmark.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
 add_dependencies(kernivex_tests kernivex_consumer)
 
@@ -215,10 +216,33 @@ set_property(TEST m05_pipe_integrity_100k APPEND PROPERTY LABELS m05)
 set_property(TEST m06_socket_integrity_100k APPEND PROPERTY LABELS m06)
 set_property(TEST m07_shm_integrity_100k APPEND PROPERTY LABELS m07)
 
+set(KX_M08_TESTS
+    m08_histogram_quantiles_and_bounds
+    m08_workloads_seed_and_bounds
+    m08_measurement_wire_validation
+    m08_scoped_counter_delta
+    m08_bench_pipe_workloads
+    m08_bench_socket_workloads
+    m08_bench_shm_workloads)
+set(KX_M09_TESTS
+    m09_fixed_batch_limits
+    m09_queue_adaptive_backpressure
+    m09_real_notification_modes
+    m09_shm_notification_million_handoffs)
+foreach(test_name IN LISTS KX_M08_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m08;benchmark" TIMEOUT 150)
+endforeach()
+foreach(test_name IN LISTS KX_M09_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m09;benchmark" TIMEOUT 240)
+endforeach()
+set_property(TEST m09_shm_notification_million_handoffs APPEND PROPERTY LABELS slow)
+
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
 set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
-    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS})
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS})
 list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
 add_test(NAME unit_test_list_matches
     COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
@@ -249,9 +273,9 @@ kx_add_cli_test(cli_bench_help kernivex_bench "--help" 0
 kx_add_cli_test(cli_bench_help_short kernivex_bench "-h" 0
     STDOUT "Usage: kernivex_bench")
 kx_add_cli_test(cli_bench_version kernivex_bench "--version" 0
-    STDOUT "kernivex_bench 0\\.7\\.0 \\(milestone M07")
+    STDOUT "kernivex_bench 0\\.9\\.0 \\(milestone M09")
 kx_add_cli_test(cli_bench_no_action kernivex_bench "" 2
-    STDERR "not implemented in M01" STDOUT_EMPTY)
+    STDERR "no action given" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_unknown_option kernivex_bench "--bogus" 2
     STDERR "unknown option '--bogus'" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_planned_option kernivex_bench "--mode|drab" 2
@@ -268,7 +292,7 @@ kx_add_cli_test(cli_bench_probe_json kernivex_bench "--probe-capabilities|--json
 kx_add_cli_test(cli_demo_help kernivex_demo "--help" 0
     STDOUT "Usage: kernivex_demo")
 kx_add_cli_test(cli_demo_version kernivex_demo "--version" 0
-    STDOUT "kernivex_demo 0\\.7\\.0 \\(milestone M07")
+    STDOUT "kernivex_demo 0\\.9\\.0 \\(milestone M09")
 kx_add_cli_test(cli_demo_no_action kernivex_demo "" 2
     STDERR "not implemented in M01" STDOUT_EMPTY)
 kx_add_cli_test(cli_demo_unknown_option kernivex_demo "--bogus" 2
@@ -282,3 +306,14 @@ kx_add_cli_test(cli_bench_duplicate_option kernivex_bench "--help|--help" 2
 kx_add_cli_test(cli_demo_duplicate_option kernivex_demo "--version|--version" 2
     STDERR "was given more than once" STDOUT_EMPTY)
 set_tests_properties(cli_bench_duplicate_option cli_demo_duplicate_option PROPERTIES LABELS "cli;m02")
+
+# M08/M09 CLI regression: real benchmark success, failure, and rejected options.
+kx_add_cli_test(cli_bench_m08_json kernivex_bench "--mode|static|--transport|pipe|--messages|128|--size|256|--json" 0 JSON benchmark)
+kx_add_cli_test(cli_bench_m09_json kernivex_bench "--mode|fixed|--transport|shm|--notify|grouped|--messages|128|--batch|16|--json" 0 JSON benchmark)
+kx_add_cli_test(cli_bench_m08_timeout kernivex_bench "--mode|static|--transport|shm|--messages|10000|--consumer-delay-us|100000|--timeout-s|1|--json" 4 JSON benchmark_error)
+kx_add_cli_test(cli_bench_m08_invalid_size kernivex_bench "--mode|static|--size|16345" 2 STDOUT_EMPTY)
+kx_add_cli_test(cli_bench_m09_invalid_notify kernivex_bench "--mode|fixed|--transport|socket|--notify|grouped" 2 STDERR "only valid for shared memory" STDOUT_EMPTY)
+kx_add_cli_test(cli_bench_m09_future_exec kernivex_bench "--mode|fixed|--exec|iocp" 2 STDERR "not implemented yet" STDOUT_EMPTY)
+kx_add_cli_test(cli_bench_m09_invalid_static_batch kernivex_bench "--mode|static|--batch|16" 2 STDERR "static requires" STDOUT_EMPTY)
+set_tests_properties(cli_bench_m08_json cli_bench_m08_timeout cli_bench_m08_invalid_size PROPERTIES LABELS "cli;m08;benchmark")
+set_tests_properties(cli_bench_m09_json cli_bench_m09_invalid_notify cli_bench_m09_future_exec cli_bench_m09_invalid_static_batch PROPERTIES LABELS "cli;m09;benchmark")

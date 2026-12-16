@@ -11,7 +11,11 @@ inline bool stream_eof(const Error& e) {
         (e.domain() == core::ErrorDomain::Kernivex && e.operation() == "TCP EOF");
 }
 inline bool expired(Deadline d) { return process::remaining_ms(d) == 0; }
-inline bool peer_exited(HANDLE peer) { return peer && ::WaitForSingleObject(peer, 0) == WAIT_OBJECT_0; }
+inline bool peer_exited(HANDLE peer, Stats* stats=nullptr) {
+    if (!peer) return false;
+    if (stats) ++stats->peer_checks;
+    return ::WaitForSingleObject(peer, 0) == WAIT_OBJECT_0;
+}
 class Wire {
 public:
     virtual ~Wire() = default;
@@ -21,6 +25,7 @@ public:
     virtual core::Result<std::size_t> read(std::span<std::uint8_t>, Deadline) = 0;
     virtual core::Result<void> finish(Deadline) = 0;
     virtual void close() noexcept = 0;
+    virtual core::Result<void> set_notification(Notify) { return failure("notification","not a shared-memory sender"); }
     Stats counters{};
 };
 // Byte-stream read and write are exact or terminal; never retry a partial

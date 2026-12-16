@@ -22,6 +22,14 @@ int wmain(int argc, wchar_t* argv[]) {
         auto result = runtime::consume_session(*session.value(), budget, process::after(std::chrono::seconds(120)));
         if (!result) {
             std::fprintf(stderr, "%s\n", result.error().to_string().c_str());
+            // Best-effort structured failure over authenticated control channel.
+            // Do not replace the original failure if the channel is already gone.
+            if(auto* c=session.value()->control(); c&&c->connected()) {
+                const int code=result.error().exit_code();
+                const std::array<std::uint8_t,1> payload{static_cast<std::uint8_t>(
+                    code==exit_code::kIntegrityFailure||code==exit_code::kTimeout?code:exit_code::kRuntimeError)};
+                (void)c->send(protocol::Type::error,process::initial_epoch,payload,process::after(std::chrono::milliseconds(200)));
+            }
             return result.error().exit_code();
         }
         return exit_code::kSuccess;

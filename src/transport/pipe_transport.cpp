@@ -34,7 +34,7 @@ public:
         ULONG pid = 0;
         if (!::GetNamedPipeClientProcessId(pipe_.get(), &pid)) return Error::last_win32("GetNamedPipeClientProcessId(data)");
         if (!expected || expected != pid) return invalid("data pipe client PID mismatch");
-        if (peer_exited(peer_)) return failure("data pipe accept", "child exited");
+        if (peer_exited(peer_, &counters)) return failure("data pipe accept", "child exited");
         return {};
     }
     core::Result<void> finish(Deadline d) override {
@@ -47,16 +47,21 @@ public:
 private:
     core::Result<DWORD> retire(OVERLAPPED& op, Deadline d, const char* context) {
         HANDLE handles[]{event_.get(), peer_};
+        ++counters.wait_calls;
         const DWORD wait = ::WaitForMultipleObjects(peer_ ? 2u : 1u, handles, FALSE, process::remaining_ms(d));
         const DWORD error = wait == WAIT_FAILED ? ::GetLastError() : ERROR_SUCCESS;
         DWORD bytes = 0;
         if (wait == WAIT_OBJECT_0) {
-            if (::GetOverlappedResult(pipe_.get(), &op, &bytes, FALSE)) return bytes;
+            ++counters.completion_queries;
+            if (::GetOverlappedResult(pipe_.get(), &op, &bytes, FALSE)) { ++counters.wakeups; return bytes; }
             const DWORD e = ::GetLastError();
             if (e != ERROR_IO_PENDING && e != ERROR_IO_INCOMPLETE) return Error::win32(context, e);
         }
+        ++counters.cancel_calls;
         (void)::CancelIoEx(pipe_.get(), &op);
+        ++counters.wait_calls;
         if (::WaitForSingleObject(event_.get(), 2000) != WAIT_OBJECT_0) fatal_pending();
+        ++counters.completion_queries;
         if (!::GetOverlappedResult(pipe_.get(), &op, &bytes, FALSE)) {
             const DWORD e = ::GetLastError();
             if (e == ERROR_IO_PENDING || e == ERROR_IO_INCOMPLETE) fatal_pending();
@@ -70,12 +75,14 @@ private:
         const auto size = write ? output.size() : input.size();
         const char* context = write ? "WriteFile(data)" : "ReadFile(data)";
         for (std::size_t offset = 0; offset < size;) {
-            if (peer_exited(peer_)) return failure(context, "child exited");
+            if (peer_exited(peer_, &counters)) return failure(context, "child exited");
             if (expired(d)) return timeout(context);
+            ++counters.reset_calls;
             if (!::ResetEvent(event_.get())) return Error::last_win32("ResetEvent(data pipe)");
             OVERLAPPED op{}; op.hEvent = event_.get();
             const auto requested = static_cast<DWORD>(size - offset);
             ++counters.submissions;
+            if(write) ++counters.write_calls; else ++counters.read_calls;
             const BOOL immediate = write ? ::WriteFile(pipe_.get(), output.data()+offset, requested, nullptr, &op)
                 : ::ReadFile(pipe_.get(), input.data()+offset, requested, nullptr, &op);
             DWORD count = 0;
@@ -92,19 +99,22 @@ private:
                     return r.error();
                 }
                 count = r.value();
-            } else if (!::GetOverlappedResult(pipe_.get(), &op, &count, FALSE)) {
-                const DWORD e = ::GetLastError();
-                if (e != ERROR_IO_PENDING && e != ERROR_IO_INCOMPLETE) {
-                    auto err = Error::win32(context, e);
-                    if (!write && offset && stream_eof(err)) return invalid("truncated frame stream");
-                    return err;
+            } else {
+                ++counters.completion_queries;
+                if (!::GetOverlappedResult(pipe_.get(), &op, &count, FALSE)) {
+                    const DWORD e = ::GetLastError();
+                    if (e != ERROR_IO_PENDING && e != ERROR_IO_INCOMPLETE) {
+                        auto err = Error::win32(context, e);
+                        if (!write && offset && stream_eof(err)) return invalid("truncated frame stream");
+                        return err;
+                    }
+                    auto r = retire(op, d, context);
+                    if (!r) {
+                        if (!write && offset && stream_eof(r.error())) return invalid("truncated frame stream");
+                        return r.error();
+                    }
+                    count = r.value();
                 }
-                auto r = retire(op, d, context);
-                if (!r) {
-                    if (!write && offset && stream_eof(r.error())) return invalid("truncated frame stream");
-                    return r.error();
-                }
-                count = r.value();
             }
             ++counters.completions;
             if (!count || count > requested) return failure(context, "zero or invalid transfer count");

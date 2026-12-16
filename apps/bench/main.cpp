@@ -1,13 +1,12 @@
-// KERNIVEX - kernivex_bench.exe entry point (Milestone M01).
-//
-// Available in M01:  --help, --version, --probe-capabilities [--json] [--verbose]
-// Everything else in the benchmark contract (docs/project_spec.md section 6.1)
-// is recognised but rejected with exit code 2 until its milestone is built.
+// KERNIVEX benchmark CLI: M01 probes and M08-M09 measured runtime.
 #include "kernivex/build_info.hpp"
 #include "kernivex/core/cli.hpp"
 #include "kernivex/core/exit_codes.hpp"
 #include "kernivex/core/text.hpp"
 #include "kernivex/telemetry/capabilities.hpp"
+#include "kernivex/runtime/benchmark.hpp"
+#include <limits>
+#include <exception>
 
 #include <array>
 #include <cstdio>
@@ -17,65 +16,52 @@ namespace {
 
 constexpr const char* kProgram = "kernivex_bench";
 
-constexpr std::array<kernivex::core::FlagSpec, 5> kSupported{{
-    {"--help", "-h"},
-    {"--version", ""},
-    {"--probe-capabilities", ""},
-    {"--json", ""},
-    {"--verbose", ""},
-}};
-
-constexpr std::array<kernivex::core::PlannedOption, 15> kPlanned{{
-    {"--mode", "M08"},
-    {"--transport", "M08"},
-    {"--workload", "M08"},
-    {"--messages", "M08"},
-    {"--size", "M08"},
-    {"--batch", "M09"},
-    {"--seed", "M08"},
-    {"--deadline-us", "M08"},
-    {"--exec", "M10"},
-    {"--max-wait-us", "M09"},
-    {"--queue-depth", "M10"},
-    {"--notify", "M09"},
-    {"--consumer-delay-us", "M08"},
-    {"--calibration", "M15"},
-    {"--timeout-s", "M08"},
-}};
+using kernivex::core::OptionSpec;
+using kernivex::core::OptionKind;
+constexpr std::array kSupported{
+    OptionSpec{"--help","-h"},OptionSpec{"--version",""},OptionSpec{"--probe-capabilities",""},
+    OptionSpec{"--json",""},OptionSpec{"--verbose",""},
+    OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
+    OptionSpec{"--workload","",OptionKind::String},OptionSpec{"--exec","",OptionKind::String},
+    OptionSpec{"--notify","",OptionKind::String},
+    OptionSpec{"--messages","",OptionKind::Integer,1,10000000},OptionSpec{"--size","",OptionKind::Integer,1,16344},
+    OptionSpec{"--batch","",OptionKind::Integer,1,128},OptionSpec{"--seed","",OptionKind::Integer,0,(std::numeric_limits<std::int64_t>::max)()},
+    OptionSpec{"--deadline-us","",OptionKind::Integer,0,10000000},OptionSpec{"--max-wait-us","",OptionKind::Integer,0,100000},
+    OptionSpec{"--queue-depth","",OptionKind::Integer,1,16},OptionSpec{"--consumer-delay-us","",OptionKind::Integer,0,100000},
+    OptionSpec{"--timeout-s","",OptionKind::Integer,1,3600}
+};
+constexpr std::array<kernivex::core::PlannedOption,1> kPlanned{{{"--calibration","M15"}}};
 
 void print_usage() {
     std::printf(
         "Usage: kernivex_bench [options]\n"
-        "\n"
-        "KERNIVEX benchmark tool, version %s (milestone %s).\n"
-        "\n"
-        "Available now (M01):\n"
-        "  -h, --help               Show this help and exit (exit code 0).\n"
-        "      --version            Show the version and build information and exit.\n"
-        "      --probe-capabilities Test which Windows features KERNIVEX needs actually work\n"
-        "                           on this computer. Exit code 0 if all 11 core features\n"
-        "                           work, 5 if any core feature is unavailable. The Windows\n"
-        "                           I/O Ring check is optional and never changes the exit code.\n"
-        "      --json               With --probe-capabilities: print one JSON document on\n"
-        "                           stdout instead of a table.\n"
-        "      --verbose            With --probe-capabilities: show progress on stderr and\n"
-        "                           every measured fact in the table.\n"
-        "\n"
-        "Planned benchmark options (recognised, NOT implemented yet; using them exits with code 2):\n"
-        "  --mode static|fixed|queue-adaptive|drab|threshold-migration|camo|independent|\n"
-        "         jaco|predictive|jaco-x                                     (from M08)\n"
-        "  --transport pipe|socket|shm   --workload steady|bursty|mixed|alternating|\n"
-        "                                deadline|slow-consumer             (from M08)\n"
-        "  --messages N  --size N  --seed N  --deadline-us N  --timeout-s N  (from M08)\n"
-        "  --consumer-delay-us N                                             (from M08)\n"
-        "  --batch N  --max-wait-us N  --notify per-message|per-batch|sleep-flag|grouped (M09)\n"
-        "  --exec sync|iocp  --queue-depth N                                 (from M10)\n"
-        "  --calibration PATH                                                (from M15)\n"
-        "\n"
+        "\nKERNIVEX benchmark tool, version %s (milestone %s).\n"
+        "  -h, --help                  Show help\n"
+        "  --version                   Show version\n"
+        "  --probe-capabilities        Run Windows capability probes\n"
+        "  --json                      Emit one JSON document\n"
+        "  --verbose                   Diagnostics on stderr\n"
+        "\nBenchmark options (at least one required):\n"
+        "  --mode static|fixed|queue-adaptive (default static)\n"
+        "  --transport pipe|socket|shm (default pipe)\n"
+        "  --workload steady|bursty|mixed|alternating|deadline|slow-consumer\n"
+        "  --messages N                1..10000000, default 100000\n"
+        "  --size N                    1..16344, default 256\n"
+        "  --batch N                   1..128; static=1, fixed default 16, queue-adaptive default 128\n"
+        "  --max-wait-us N             0..100000, fixed default 500; others 0\n"
+        "  --seed N                    0..2^63-1, default 1\n"
+        "  --deadline-us N             0..10000000, default 1000; 0 disables misses\n"
+        "  --consumer-delay-us N       0..100000, slow-consumer default 50; otherwise 0\n"
+        "  --notify per-message|per-batch|sleep-flag|grouped (SHM only)\n"
+        "  --exec sync                 IOCP planned M10\n"
+        "  --queue-depth 1             Higher depths planned M10\n"
+        "  --timeout-s N               1..3600, default 120\n"
+        "\nPlanned: drab, threshold-migration, camo, independent, jaco, predictive, jaco-x,\n"
+        "         --exec iocp, --queue-depth > 1, --calibration. Not implemented yet.\n"
         "Exit codes: 0 success, 1 runtime error, 2 usage error, 3 integrity failure,\n"
         "            4 timeout, 5 capability unsupported, 6 migration ambiguous.\n"
-        "Output rule: with --json, stdout holds exactly one JSON document; messages go to stderr.\n",
-        kernivex::build_info::kVersion, kernivex::build_info::kMilestone);
+        "JSON stdout is separate from diagnostic stderr.\n",
+        kernivex::build_info::kVersion,kernivex::build_info::kMilestone);
 }
 
 void print_version() {
@@ -101,11 +87,16 @@ int wmain(int argc, wchar_t* argv[]) {
 
     const std::vector<std::string> arguments = kernivex::core::utf8_arguments(argc, argv);
     const kernivex::core::CliParseResult parsed =
-        kernivex::core::parse_flags(arguments, kSupported, kPlanned);
+        kernivex::core::parse_command_line(arguments, kSupported, kPlanned);
     if (!parsed.ok()) {
         return usage_error(parsed.message);
     }
 
+    const bool benchmark=!parsed.strings.empty()||!parsed.integers.empty();
+    const int actions=int(parsed.has("--help"))+int(parsed.has("--version"))+int(parsed.has("--probe-capabilities"))+int(benchmark);
+    if(actions>1) return usage_error("choose exactly one action");
+    if ((parsed.has("--help")||parsed.has("--version"))&&(parsed.has("--json")||parsed.has("--verbose")))
+        return usage_error("output modifiers need a benchmark or probe action");
     if (parsed.has("--help")) {
         print_usage();
         return kernivex::exit_code::kSuccess;
@@ -134,11 +125,40 @@ int wmain(int argc, wchar_t* argv[]) {
                                            : kernivex::exit_code::kCapabilityUnsupported;
     }
 
-    if (parsed.has("--json") || parsed.has("--verbose")) {
-        return usage_error(
-            "--json and --verbose need --probe-capabilities in M01 (benchmark runs arrive in M08)");
+    if (!benchmark) {
+        if(parsed.has("--json")||parsed.has("--verbose")) return usage_error("--json and --verbose need --probe-capabilities or a benchmark option");
+        return usage_error("no action given; use --help or specify benchmark options");
     }
-    return usage_error(
-        "no action given. Benchmark runs are not implemented in M01 (planned from M08); "
-        "use --help or --probe-capabilities");
+    auto config=kernivex::runtime::parse_bench_config(parsed);
+    if(!config) return usage_error(config.error().message());
+    const auto& c=config.value();
+    auto execute=[&]() -> kernivex::core::Result<kernivex::runtime::BenchResult> {
+        try { return kernivex::runtime::run_benchmark(c); }
+        catch(const std::exception& e) { return kernivex::core::Error::kernivex("benchmark",e.what(),kernivex::exit_code::kRuntimeError); }
+        catch(...) { return kernivex::core::Error::kernivex("benchmark","unexpected exception",kernivex::exit_code::kRuntimeError); }
+    };
+    if(parsed.has("--verbose")) std::fprintf(stderr,"Running %s / %s / %s (%llu messages)\n",
+        kernivex::runtime::name(c.mode),kernivex::transport::name(c.kind),kernivex::workload::name(c.workload),
+        static_cast<unsigned long long>(c.measurement.messages));
+    auto result=execute();
+    if(!result) {
+        std::fprintf(stderr,"%s\n",result.error().to_string().c_str());
+        if(parsed.has("--json")) { auto json=kernivex::runtime::bench_error_json(c,result.error());std::puts(json.c_str()); }
+        return result.error().exit_code();
+    }
+    const auto& r=result.value();
+    if(parsed.has("--json")) { auto json=kernivex::runtime::bench_json(c,r);std::puts(json.c_str()); }
+    else {
+        std::printf("KERNIVEX %s (%s): %s / %s / %s\n",kernivex::build_info::kVersion,kernivex::build_info::kMilestone,
+            kernivex::runtime::name(c.mode),kernivex::transport::name(c.kind),kernivex::workload::name(c.workload));
+        std::printf("Integrity verified: %llu messages, %llu bytes, checksum %llu\n",
+            static_cast<unsigned long long>(r.consumer.count),static_cast<unsigned long long>(r.consumer.payload_bytes),static_cast<unsigned long long>(r.consumer.checksum));
+        std::printf("Throughput: %.3f messages/s; P50/P95/P99/max: %.3f / %.3f / %.3f / %.3f us\n",
+            static_cast<double>(r.consumer.count)*1e9/static_cast<double>(r.elapsed_ns),
+            static_cast<double>(r.consumer.latency.p50)/1000,static_cast<double>(r.consumer.latency.p95)/1000,
+            static_cast<double>(r.consumer.latency.p99)/1000,static_cast<double>(r.consumer.latency.max)/1000);
+        std::printf("Deadline misses: %llu; batches: %llu; NT syscalls: unavailable (use --json for full metrics)\n",
+            static_cast<unsigned long long>(r.consumer.deadline_misses),static_cast<unsigned long long>(r.batches));
+    }
+    return kernivex::exit_code::kSuccess;
 }

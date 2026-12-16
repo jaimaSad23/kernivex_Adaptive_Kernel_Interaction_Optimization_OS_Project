@@ -23,6 +23,10 @@ public:
     ~Endpoint() override { close(); }
     Offer offer() const noexcept override { return wire_->offer(); }
     Stats stats() const noexcept override { return wire_->counters; }
+    core::Result<void> set_notification(Notify mode) override {
+        if (!sender_ || !ready_ || closed_ || eos_) return failure("notification","invalid endpoint state");
+        return wire_->set_notification(mode);
+    }
     core::Result<void> accept(DWORD pid, HANDLE peer, const process::SessionToken& token, Deadline d) override {
         if (!sender_ || ready_ || closed_) return failure("data accept", "invalid endpoint state");
         auto result = wire_->accept(pid, peer, token, d);
@@ -93,6 +97,12 @@ core::Result<std::unique_ptr<ITransport>> wrap(core::Result<std::unique_ptr<Wire
 const char* name(Kind kind) noexcept {
     switch (kind) { case Kind::pipe: return "pipe"; case Kind::socket: return "socket"; case Kind::shm: return "shm"; }
     return "unknown";
+}
+const char* name(Notify mode) noexcept {
+    switch(mode) {
+    case Notify::per_message:return "per-message"; case Notify::per_batch:return "per-batch";
+    case Notify::sleep_flag:return "sleep-flag"; case Notify::grouped:return "grouped";
+    } return "unknown";
 }
 core::Result<OfferBytes> encode_offer(Offer o) {
     if (!valid(o)) return detail::invalid("invalid endpoint offer");

@@ -21,18 +21,20 @@ core::Result<void> configure(SOCKET s) {
 }
 // Nonblocking synchronous baseline: no OVERLAPPED ownership is outstanding.
 // Poll at most 50 ms to observe child exit, but honor the absolute deadline.
-core::Result<void> wait_socket(SOCKET s, bool write, HANDLE peer, Deadline d) {
+core::Result<void> wait_socket(SOCKET s, bool write, HANDLE peer, Deadline d, Stats* stats=nullptr) {
     while (!expired(d)) {
-        if (peer_exited(peer)) return failure("TCP wait", "child exited");
+        if (peer_exited(peer, stats)) return failure("TCP wait", "child exited");
         fd_set ready{}, errors{};
         FD_ZERO(&ready); FD_SET(s, &ready); FD_ZERO(&errors); FD_SET(s, &errors);
         const auto ms = std::min<DWORD>(50, process::remaining_ms(d));
         timeval timeout_value{static_cast<long>(ms/1000), static_cast<long>((ms%1000)*1000)};
+        if(stats) ++stats->wait_calls;
         const int n = ::select(0, write ? nullptr : &ready, write ? &ready : nullptr, &errors, &timeout_value);
         if (n == SOCKET_ERROR) return Error::last_winsock("select(data)");
         if (n > 0) {
             if (FD_ISSET(s, &errors)) {
                 int error = 0, length = sizeof(error);
+                if(stats) ++stats->socket_error_queries;
                 if (::getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &length) == SOCKET_ERROR)
                     return Error::last_winsock("getsockopt(SO_ERROR)");
                 if (error) return Error::winsock("TCP wait", error);
@@ -95,6 +97,7 @@ public:
     }
     core::Result<void> finish(Deadline d) override {
         if (expired(d)) return timeout("TCP shutdown");
+        ++counters.shutdown_calls;
         if (::shutdown(socket.get(), SD_SEND) == SOCKET_ERROR) return Error::last_winsock("shutdown(SD_SEND)");
         return {};
     }
@@ -106,18 +109,21 @@ private:
     core::Result<void> transfer(std::span<std::uint8_t> input, std::span<const std::uint8_t> output, Deadline d) override {
         const bool writing = !output.empty();
         const auto size = writing ? output.size() : input.size();
+        bool waited=false;
         for (std::size_t offset = 0; offset < size;) {
-            if (peer_exited(peer_)) return failure("TCP transfer", "child exited");
+            if (peer_exited(peer_, &counters)) return failure("TCP transfer", "child exited");
             if (expired(d)) return timeout("TCP transfer");
             const int count = static_cast<int>(size - offset);
             ++counters.submissions;
+            if(writing) ++counters.write_calls; else ++counters.read_calls;
             const int n = writing ? ::send(socket.get(), reinterpret_cast<const char*>(output.data()+offset), count, 0)
                 : ::recv(socket.get(), reinterpret_cast<char*>(input.data()+offset), count, 0);
             if (n == SOCKET_ERROR) {
                 const int e = ::WSAGetLastError();
                 if (e != WSAEWOULDBLOCK) return Error::winsock(writing ? "send(data)" : "recv(data)", e);
-                auto r = wait_socket(socket.get(), writing, peer_, d);
+                auto r = wait_socket(socket.get(), writing, peer_, d, &counters);
                 if (!r) return r.error();
+                waited=true;
                 continue;
             }
             ++counters.completions;
@@ -126,6 +132,7 @@ private:
                 return failure("TCP EOF", "peer closed");
             }
             if (n <= 0 || n > count) return failure("TCP transfer", "invalid transfer count");
+            if(waited) { ++counters.wakeups; waited=false; }
             offset += static_cast<std::size_t>(n);
         }
         return {};

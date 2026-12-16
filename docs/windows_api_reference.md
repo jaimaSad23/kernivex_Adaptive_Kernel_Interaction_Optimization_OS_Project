@@ -382,3 +382,15 @@ See [Named pipe security](https://learn.microsoft.com/windows/win32/ipc/named-pi
 ## M05–M07 transport integration (native verification pending)
 
 `src/transport/pipe_transport.cpp`: CreateNamedPipeW/CreateFileW, ConnectNamedPipe, GetNamedPipeClientProcessId, ReadFile/WriteFile with dedicated event and OVERLAPPED, ResetEvent, GetOverlappedResult, CancelIoEx; reuse operation storage only after retirement. `src/transport/socket_transport.cpp`: Winsock 2.2, socket, bind/getsockname, listen/accept, ioctlsocket(FIONBIO), setsockopt(TCP_NODELAY/SO_EXCLUSIVEADDRUSE), select, getsockopt(SO_ERROR), send/recv, shutdown(SD_SEND). Nonblocking baseline; capture WSAGetLastError on failure and use absolute deadlines. `src/transport/shm_transport.cpp`: CreateFileMappingW/OpenFileMappingW, MapViewOfFile/UnmapViewOfFile, CreateEventW/OpenEventW, InterlockedExchange64/InterlockedCompareExchange64 and 32-bit counterparts, SetEvent and WaitForMultipleObjects. Current-user DACL, aligned shared fields, full barriers, one writer per index, sleep/recheck/wait. Existing API reference links above cover these mechanisms; no claim of native execution of new transport implementation until author returns results.
+
+
+## M08–M09 measurement APIs (implemented, native verification pending)
+
+| API | Usage, ownership and verification |
+|---|---|
+| [GetProcessTimes](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes) | `windows.h`, Kernel32.lib. Query current pseudo-handle for FILETIME kernel/user CPU in 100 ns units; return nonzero on success, capture GetLastError immediately on failure. Subtract first sample from final (not wall time). No new handle to close. `src/telemetry/process_stats.cpp`. |
+| [GetProcessMemoryInfo](https://learn.microsoft.com/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo) | `psapi.h`, Psapi.lib (or Kernel32 K32 export via SDK macro). `PROCESS_MEMORY_COUNTERS_EX` with correct size; PrivateUsage is sampled private commit, PeakWorkingSetSize is OS process lifetime peak, not the application ledger. Nonzero success; immediate GetLastError otherwise. No new handle. `src/telemetry/process_stats.cpp`. |
+| GetProcessHandleCount | Previously exercised in M02; now also sampled with the above APIs on both runtime processes. Current-handle count is not total objects over time. |
+| Sleep / QPC | `runtime/measurement.cpp` paces long waits with Sleep(1), short ones yield/recheck. Sleep is a scheduling request, not a precise or guaranteed wakeup. QPC timestamps measure actual behavior. |
+
+No extra privileges required for querying the current process. Calls are outside the scoped transport API counter; CPU includes sampling and pacing overhead. Native M08–M09 metric values not yet available.
