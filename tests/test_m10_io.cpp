@@ -87,6 +87,18 @@ KX_TEST(m10_file_depth_and_order) {
         KX_CHECK(b.usage().current==16*protocol::max_frame);reader.reset();KX_CHECK(b.usage().current==0);
     }
 }
+// Multi-read file groups retire through GetQueuedCompletionStatusEx: one
+// retrieval call may dequeue several completion packets, so the number of
+// queries is at least one and never exceeds the number of completions.
+KX_TEST(m10_file_batched_completion_retrieval) {
+    Fixture f(48*protocol::max_frame+17);memory::Budget b;
+    auto reader=take(io::FileReader::open(f.path,b,io::FileBackend::iocp,16));
+    read_all(*reader,f,16);const auto& s=reader->stats();
+    KX_CHECK(s.largest_group==16&&s.read_operations==49&&s.iocp.completions==49);
+    KX_CHECK(s.iocp.completion_queries>=1&&s.iocp.completion_queries<=s.iocp.completions);
+    KX_CHECK(s.iocp.wakeups>=1&&s.iocp.wakeups<=s.iocp.completions);
+    KX_CHECK(!s.ring_active&&!s.fallback_count);
+}
 KX_TEST(m10_file_empty_and_budget) {
     Fixture f(0);memory::Budget b;
     KX_CHECK(!io::FileReader::open(f.path,b,io::FileBackend::iocp,0));

@@ -25,6 +25,14 @@ public:
     virtual core::Result<std::size_t> read(std::span<std::uint8_t>, Deadline) = 0;
     virtual core::Result<void> finish(Deadline) = 0;
     virtual void close() noexcept = 0;
+    // Scatter/gather send: the segments are written in order as one byte stream,
+    // exactly like write() of their concatenation, without first copying them
+    // into one buffer. Only transports that report support implement it.
+    static constexpr std::size_t max_gather_segments = 2 * max_batch;
+    [[nodiscard]] virtual bool supports_gather() const noexcept { return false; }
+    virtual core::Result<void> write_gather(std::span<const std::span<const std::uint8_t>>, Deadline) {
+        return failure("gather write","unsupported transport");
+    }
     virtual core::Result<void> set_notification(Notify) { return failure("notification","not a shared-memory sender"); }
     virtual core::Result<void> enable_iocp() { return failure("IOCP","unsupported transport"); }
     Stats counters{};

@@ -86,6 +86,5 @@ desktop.ini
 !results/curated/
 !results/curated/**
 
-# M15: machine-specific generated calibration and full native evidence.
-benchmarks/calibration/default.json
-benchmarks/calibration/*.runs.jsonl
+# M15: the measured calibration (default.json) and its run records are small
+# and the curated M16-M18 results depend on them, so they are committed.

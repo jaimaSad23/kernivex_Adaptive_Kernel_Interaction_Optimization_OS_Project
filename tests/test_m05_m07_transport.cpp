@@ -25,7 +25,8 @@ std::unique_ptr<process::ProducerSession> start(const memory::Budget& budget) {
     return take(process::ProducerSession::start(take(process::sibling_executable(L"kernivex_consumer.exe")),
         budget, process::after(process::startup_timeout)));
 }
-void transfer(Kind kind, std::uint64_t count, std::uint32_t slots = default_slots) {
+// fixed_payload != 0 sends every frame with that payload size (large-batch gather stress).
+void transfer(Kind kind, std::uint64_t count, std::uint32_t slots = default_slots, std::size_t fixed_payload = 0) {
     memory::Budget budget;
     auto session = start(budget);
     const auto deadline = process::after(120s);
@@ -43,7 +44,7 @@ void transfer(Kind kind, std::uint64_t count, std::uint32_t slots = default_slot
         const auto batch = static_cast<std::size_t>((std::min)(std::uint64_t(batch_size), count-first+1));
         for (std::size_t i = 0; i < batch; ++i) {
             const auto seq = first+i;
-            const auto size = seq%1024==0 ? protocol::max_payload : seq%97;
+            const auto size = fixed_payload ? fixed_payload : seq%1024==0 ? protocol::max_payload : seq%97;
             auto bytes = leases[i].storage().first(static_cast<std::size_t>(size));
             for (std::size_t k = 0; k < bytes.size(); ++k) bytes[k] = static_cast<std::uint8_t>(seq*17+k*31);
             frames[i] = {{protocol::Type::data, 1, seq, 0}, bytes};
@@ -166,6 +167,10 @@ KX_TEST(m05_pipe_reject_truncated_stream) {
     KX_CHECK(!p.receiver->receive(process::after(2s)));
 }
 KX_TEST(m06_socket_integrity_100k) { transfer(Kind::socket,100000); }
+// Scatter/gather send of large batches: 64 max-size frames = about 1 MiB per
+// send_batch, which forces partial WSASend results and WSAEWOULDBLOCK waits.
+// Payload integrity is checked end to end by the consumer digest.
+KX_TEST(m06_socket_gather_large_batches) { transfer(Kind::socket,1500,default_slots,protocol::max_payload); }
 KX_TEST(m06_socket_wrong_token) {
     memory::Budget b;
     auto id = take(process::new_identity());

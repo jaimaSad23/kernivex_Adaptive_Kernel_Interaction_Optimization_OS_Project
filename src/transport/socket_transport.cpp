@@ -4,6 +4,7 @@
 #include <ws2tcpip.h>
 #include <algorithm>
 #include <array>
+#include <limits>
 
 namespace kernivex::transport::detail {
 namespace {
@@ -97,6 +98,56 @@ public:
         return r;
     }
     core::Result<void> enable_iocp() override { return port_.attach(reinterpret_cast<HANDLE>(socket.get()),true); }
+    [[nodiscard]] bool supports_gather() const noexcept override { return true; }
+    // Scatter/gather send (proposal section 6.3): the segments (frame headers and
+    // borrowed payloads) go out in one WSASend over several WSABUFs instead of
+    // being copied into one contiguous buffer first. A partial send advances a
+    // (segment, offset) cursor; the stream is never restarted or reordered.
+    core::Result<void> write_gather(std::span<const std::span<const std::uint8_t>> segments, Deadline d) override {
+        if(segments.size()>max_gather_segments) return invalid("too many gather segments");
+        std::array<WSABUF,max_gather_segments> bufs{};
+        std::size_t seg=0,skip=0;bool waited=false;
+        for(;;) {
+            while(seg<segments.size()&&skip==segments[seg].size()) {++seg;skip=0;}
+            if(seg==segments.size()) return {};
+            if(peer_exited(peer_,&counters)) return failure("TCP gather transfer","child exited");
+            if(expired(d)) return timeout("TCP gather transfer");
+            std::size_t count=0,total=0;
+            for(std::size_t i=seg;i<segments.size();++i) {
+                const auto part=segments[i].subspan(i==seg?skip:0);
+                if(part.empty()) continue;
+                bufs[count++]=WSABUF{static_cast<ULONG>(part.size()),const_cast<char*>(reinterpret_cast<const char*>(part.data()))};
+                total+=part.size();
+            }
+            if(!total||total>(std::numeric_limits<DWORD>::max)()) return invalid("invalid gather size");
+            std::size_t sent=0;
+            if(port_.attached()) {
+                io::Request request{};
+                request.gather=std::span<const WSABUF>(bufs.data(),count);
+                auto r=port_.run(std::span(&request,1),counters,d,peer_);if(!r) return r.error();
+                if(!request.transferred) return failure("TCP gather transfer","zero transfer count");
+                sent=request.transferred;
+            } else {
+                DWORD n=0;
+                ++counters.submissions;++counters.write_calls;
+                if(::WSASend(socket.get(),bufs.data(),static_cast<DWORD>(count),&n,0,nullptr,nullptr)==SOCKET_ERROR) {
+                    const int e=::WSAGetLastError();
+                    if(e!=WSAEWOULDBLOCK) return Error::winsock("WSASend(gather)",e);
+                    auto r=wait_socket(socket.get(),true,peer_,d,&counters);if(!r) return r.error();
+                    waited=true;continue;
+                }
+                ++counters.completions;
+                if(!n) return failure("TCP gather transfer","zero transfer count");
+                if(waited) {++counters.wakeups;waited=false;}
+                sent=n;
+            }
+            if(sent>total) return failure("TCP gather transfer","invalid transfer count");
+            while(sent) { // advance the cursor across segment boundaries
+                const auto room=segments[seg].size()-skip;
+                if(sent>=room) {sent-=room;++seg;skip=0;} else {skip+=sent;sent=0;}
+            }
+        }
+    }
     core::Result<void> finish(Deadline d) override {
         if (expired(d)) return timeout("TCP shutdown");
         ++counters.shutdown_calls;

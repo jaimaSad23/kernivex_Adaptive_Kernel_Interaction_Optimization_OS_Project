@@ -71,6 +71,42 @@ KX_TEST(m03_wire_payload_bounds) {
     KX_CHECK(bytes == wire());
 }
 
+// Scatter/gather support: encode_header() must produce byte-for-byte the same
+// 40-byte header as encode() and must leave the payload region untouched.
+KX_TEST(m03_frame_header_only_matches_encode) {
+    const Bytes big(max_payload, 0x3c);
+    const Bytes empty;
+    const Bytes small(digits.begin(), digits.end());
+    struct Case { Fields fields; const Bytes* payload; };
+    const Case cases[]{
+        {{Type::data, 7, 42, 99}, &small}, {{Type::data, 1, 1, 0}, &big},
+        {{Type::end_of_stream, 3, 5, 6}, &empty}, {{Type::drain_mark, 2, 11, 0}, &empty}};
+    for (const auto& c : cases) {
+        const auto full = wire(c.fields, *c.payload);
+        Bytes head(header_size + 8, 0xaa);
+        auto n = encode_header(Channel::data, c.fields, *c.payload, head);
+        KX_CHECK(n && n.value() == header_size);
+        KX_CHECK(std::equal(full.begin(), full.begin() + header_size, head.begin()));
+        KX_CHECK(std::ranges::all_of(std::span(head).subspan(header_size), [](auto b){ return b == 0xaa; }));
+        // Header + borrowed payload, as two gather segments, decodes as one frame.
+        Bytes joined(head.begin(), head.begin() + header_size);
+        joined.insert(joined.end(), c.payload->begin(), c.payload->end());
+        KX_CHECK(joined == full);
+        KX_CHECK(decode(Channel::data, joined));
+    }
+    // Exactly header_size bytes of output is enough; one less is a usage error.
+    Bytes exact(header_size), tiny(header_size - 1, 0x55);
+    KX_CHECK(encode_header(Channel::data, {}, small, exact));
+    auto r = encode_header(Channel::data, {}, small, tiny);
+    KX_CHECK(!r && r.error().exit_code() == exit_code::kUsageError);
+    KX_CHECK(std::ranges::all_of(tiny, [](auto b){ return b == 0x55; }));
+    // Same validation as encode().
+    rejects(encode_header(Channel::data, {Type::data, 0, 1, 0}, small, exact), "zero data-channel epoch");
+    rejects(encode_header(Channel::data, {Type::data, 1, 0, 0}, small, exact), "zero DATA sequence");
+    rejects(encode_header(Channel::data, {}, Bytes(max_payload + 1), exact), "payload exceeds limit");
+    rejects(encode_header(Channel::data, {Type::hello, 1, 1, 0}, small, exact), "unknown type for channel");
+}
+
 KX_TEST(m03_wire_channel_types) {
     for (auto channel : {Channel::data, Channel::control}) {
         const auto first = channel == Channel::data ? Type::data : Type::hello;

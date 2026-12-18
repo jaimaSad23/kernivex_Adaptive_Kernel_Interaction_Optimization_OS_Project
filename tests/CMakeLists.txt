@@ -138,6 +138,7 @@ set(KX_M03_TESTS
     m03_bounded_pool_turnover_stress
     m03_crc_known_answers
     m03_wire_golden_header
+    m03_frame_header_only_matches_encode
     m03_wire_payload_bounds
     m03_wire_channel_types
     m03_wire_malformed_header
@@ -195,6 +196,7 @@ endforeach()
 
 set(KX_M06_TESTS
     m06_socket_integrity_100k
+    m06_socket_gather_large_batches
     m06_socket_wrong_token
     m06_socket_listener_closed
     m06_socket_disconnect_and_timeout)
@@ -249,6 +251,7 @@ set(KX_M10_TESTS
     m10_socket_iocp_benchmark
     m10_iocp_cancel_retires_pending_read
     m10_file_depth_and_order
+    m10_file_batched_completion_retrieval
     m10_file_empty_and_budget
     m10_file_invalid_requests
     m10_measurement_execution_wire)

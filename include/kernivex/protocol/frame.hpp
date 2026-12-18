@@ -35,6 +35,12 @@ struct FrameView {
 
 core::Result<std::size_t> encode(Channel channel, Fields fields,
     std::span<const std::uint8_t> payload, std::span<std::uint8_t> output);
+// Scatter/gather support: writes only the 40-byte header (CRC computed over the
+// borrowed payload) into output, leaving the payload where it is. A sender then
+// transmits {header, payload} as two buffers without copying the payload.
+// Validation and bytes are identical to encode(); returns header_size.
+core::Result<std::size_t> encode_header(Channel channel, Fields fields,
+    std::span<const std::uint8_t> payload, std::span<std::uint8_t> output);
 core::Result<Header> decode_header(Channel channel, std::span<const std::uint8_t> input);
 core::Result<FrameView> decode(Channel channel, std::span<const std::uint8_t> input);
 

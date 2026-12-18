@@ -1,5 +1,6 @@
 #include "wire.hpp"
 #include <algorithm>
+#include <array>
 #include <new>
 
 namespace kernivex::transport {
@@ -41,17 +42,38 @@ public:
     core::Result<void> send_batch(std::span<const protocol::FrameView> frames, Deadline d) override {
         if (!sender_ || !ready_ || closed_ || eos_) return failure("send batch", "endpoint not writable");
         if (frames.empty() || frames.size() > max_batch) return invalid("batch count out of range");
-        std::size_t offset = 0;
         bool eos = false;
-        for (const auto& frame : frames) {
-            if (frame.fields.epoch != epoch_ || frame.fields.type == protocol::Type::auth || eos)
-                return invalid("invalid outbound data frame or frame after EOS");
-            auto size = protocol::encode(protocol::Channel::data, frame.fields, frame.payload, lease_.storage().subspan(offset));
-            if (!size) return size.error();
-            offset += size.value();
-            eos = frame.fields.type == protocol::Type::end_of_stream;
+        core::Result<void> result;
+        if (wire_->supports_gather()) {
+            // Scatter/gather: only the 40-byte headers are written into the lease;
+            // each payload stays in the caller's buffer (borrowed for this call)
+            // and is sent from there as a second segment of the same WSASend.
+            std::array<std::span<const std::uint8_t>, 2 * max_batch> segments;
+            std::size_t offset = 0, count = 0;
+            for (const auto& frame : frames) {
+                if (frame.fields.epoch != epoch_ || frame.fields.type == protocol::Type::auth || eos)
+                    return invalid("invalid outbound data frame or frame after EOS");
+                auto size = protocol::encode_header(protocol::Channel::data, frame.fields, frame.payload,
+                    lease_.storage().subspan(offset));
+                if (!size) return size.error();
+                segments[count++] = lease_.storage().subspan(offset, size.value());
+                offset += size.value();
+                if (!frame.payload.empty()) segments[count++] = frame.payload;
+                eos = frame.fields.type == protocol::Type::end_of_stream;
+            }
+            result = wire_->write_gather(std::span<const std::span<const std::uint8_t>>(segments).first(count), d);
+        } else {
+            std::size_t offset = 0;
+            for (const auto& frame : frames) {
+                if (frame.fields.epoch != epoch_ || frame.fields.type == protocol::Type::auth || eos)
+                    return invalid("invalid outbound data frame or frame after EOS");
+                auto size = protocol::encode(protocol::Channel::data, frame.fields, frame.payload, lease_.storage().subspan(offset));
+                if (!size) return size.error();
+                offset += size.value();
+                eos = frame.fields.type == protocol::Type::end_of_stream;
+            }
+            result = wire_->write(lease_.storage().first(offset), d);
         }
-        auto result = wire_->write(lease_.storage().first(offset), d);
         if (!result) { close(); return result.error(); }
         eos_ = eos;
         return {};

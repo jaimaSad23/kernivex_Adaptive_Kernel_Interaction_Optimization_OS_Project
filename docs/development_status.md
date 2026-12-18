@@ -666,4 +666,16 @@ See benchmarks/profiles/README.md for the executable experiment plan, resume beh
 
 M18 gate passed: smoke 24/24, standard 720/720; native curated evidence M18-standard-20261218-231957-540. Power mode unrecorded. M19 is a separate probe built by scripts/verify_m19.ps1.
 
-M19 native standalone probe compiled and returned status blocked, stage StartTrace, Win32 code 5, with all counts null. Evidence logs/M19-5d62c45ce2e74567826d74c77764e594/report.json. The non-elevated account could not start kernel tracing. Actual NT syscall and context-switch counts remain unavailable; do not equate Win32 wrapper counts to NT syscalls.
+M19 native standalone probe compiled and returned status blocked, stage StartTrace, Win32 code 5, with all counts null. Evidence results/curated/evidence/M19-etw-report.json. The non-elevated account could not start kernel tracing. Actual NT syscall and context-switch counts remain unavailable; do not equate Win32 wrapper counts to NT syscalls.
+
+## 25. Proposal gap-closing, Stage A (UNVERIFIED until the Windows run)
+
+Stage A closes two proposal gaps in the I/O path. Neither is claimed verified: a sandbox MinGW cross-compile is not MSVC evidence.
+
+- Scatter/gather for sockets (proposal section 6.3): `protocol::encode_header` writes only the 40-byte header; `Endpoint::send_batch` now sends `{header, payload}` segments of the whole batch in one `WSASend` over several `WSABUF`s (`Wire::write_gather`, `Tcp::write_gather`, and an `io::Request::gather` field for the IOCP path), instead of copying every payload into one contiguous buffer. Partial sends advance a segment cursor. Pipes and shared memory keep the copy path. The frame bytes on the wire are identical, so the consumer is unchanged.
+- Batched completion retrieval (proposal section 6.5 and FR-13): multi-read file groups retire through `GetQueuedCompletionStatusEx`, which can dequeue several completion packets in one call. The single ordered pipe/socket request keeps `GetQueuedCompletionStatus`. `completion_queries` is therefore at most `completions` for file groups.
+
+Because the socket send path changed, the M16-M18 socket measurements describe the old copy path. Re-run the evaluation after all stages are verified; do not mix old and new socket numbers.
+
+New tests: `m03_frame_header_only_matches_encode`, `m06_socket_gather_large_batches`, `m10_file_batched_completion_retrieval`. Run `scripts/verify_stage_a.ps1`; the expected CTest count is 225 (222 + 3).
+

@@ -28,19 +28,15 @@ T get(std::span<const std::uint8_t> bytes, std::size_t offset) {
     return static_cast<T>(value);
 }
 }
-core::Result<std::size_t> encode(Channel channel, Fields fields,
-    std::span<const std::uint8_t> payload, std::span<std::uint8_t> output) {
+namespace {
+core::Result<void> validate_fields(Channel channel, const Fields& fields, std::size_t payload_size) {
     if (!valid_type(channel, fields.type)) return invalid("unknown type for channel");
-    if (payload.size() > max_payload) return invalid("payload exceeds limit");
+    if (payload_size > max_payload) return invalid("payload exceeds limit");
     if (channel == Channel::data && fields.epoch == 0) return invalid("zero data-channel epoch");
     if (fields.type == Type::data && fields.sequence == 0) return invalid("zero DATA sequence");
-    const auto size = header_size + payload.size();
-    if (output.size() < size) {
-        return core::Error::kernivex("encode", "destination too small", exit_code::kUsageError);
-    }
-    const auto checksum = crc32(payload);
-    // Move payload first so callers can frame data already in their pool slot.
-    if (!payload.empty()) std::memmove(output.data() + header_size, payload.data(), payload.size());
+    return {};
+}
+void fill_header(std::span<std::uint8_t> output, const Fields& fields, std::size_t length, std::uint32_t checksum) {
     put(output, 0, magic);
     output[4] = 1;
     output[5] = header_size;
@@ -49,9 +45,33 @@ core::Result<std::size_t> encode(Channel channel, Fields fields,
     put(output, 12, fields.epoch);
     put(output, 16, fields.sequence);
     put(output, 24, fields.enqueue_qpc);
-    put(output, 32, static_cast<std::uint32_t>(payload.size()));
+    put(output, 32, static_cast<std::uint32_t>(length));
     put(output, 36, checksum);
+}
+}
+core::Result<std::size_t> encode(Channel channel, Fields fields,
+    std::span<const std::uint8_t> payload, std::span<std::uint8_t> output) {
+    auto valid = validate_fields(channel, fields, payload.size());
+    if (!valid) return valid.error();
+    const auto size = header_size + payload.size();
+    if (output.size() < size) {
+        return core::Error::kernivex("encode", "destination too small", exit_code::kUsageError);
+    }
+    const auto checksum = crc32(payload);
+    // Move payload first so callers can frame data already in their pool slot.
+    if (!payload.empty()) std::memmove(output.data() + header_size, payload.data(), payload.size());
+    fill_header(output, fields, payload.size(), checksum);
     return size;
+}
+core::Result<std::size_t> encode_header(Channel channel, Fields fields,
+    std::span<const std::uint8_t> payload, std::span<std::uint8_t> output) {
+    auto valid = validate_fields(channel, fields, payload.size());
+    if (!valid) return valid.error();
+    if (output.size() < header_size) {
+        return core::Error::kernivex("encode", "destination too small", exit_code::kUsageError);
+    }
+    fill_header(output, fields, payload.size(), crc32(payload));
+    return header_size;
 }
 core::Result<Header> decode_header(Channel channel, std::span<const std::uint8_t> input) {
     if (input.size() < header_size) return invalid("truncated header");

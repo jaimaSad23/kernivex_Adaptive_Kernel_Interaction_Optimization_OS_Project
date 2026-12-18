@@ -1,0 +1,472 @@
+Test project D:/kernivex_Adaptive_Kernel_Interaction_Optimization_OS_Project/build-m09
+        Start   1: standalone_capability_probe
+  1/219 Test   #1: standalone_capability_probe ....................   Passed    0.26 sec
+        Start   2: unit_handle_move_transfers_ownership
+  2/219 Test   #2: unit_handle_move_transfers_ownership ...........   Passed    0.03 sec
+        Start   3: unit_handle_empty_and_invalid_values
+  3/219 Test   #3: unit_handle_empty_and_invalid_values ...........   Passed    0.03 sec
+        Start   4: unit_handle_reset_to_same_value_is_noop
+  4/219 Test   #4: unit_handle_reset_to_same_value_is_noop ........   Passed    0.02 sec
+        Start   5: unit_clock_conversions_exact
+  5/219 Test   #5: unit_clock_conversions_exact ...................   Passed    0.02 sec
+        Start   6: unit_clock_negative_and_truncation
+  6/219 Test   #6: unit_clock_negative_and_truncation .............   Passed    0.02 sec
+        Start   7: unit_clock_overflow_and_invalid_frequency
+  7/219 Test   #7: unit_clock_overflow_and_invalid_frequency ......   Passed    0.02 sec
+        Start   8: unit_error_win32_and_winsock
+  8/219 Test   #8: unit_error_win32_and_winsock ...................   Passed    0.02 sec
+        Start   9: unit_error_hresult_kept_separate
+  9/219 Test   #9: unit_error_hresult_kept_separate ...............   Passed    0.02 sec
+        Start  10: unit_error_exit_codes_and_result
+ 10/219 Test  #10: unit_error_exit_codes_and_result ...............   Passed    0.06 sec
+        Start  11: unit_cli_string_and_integer_values
+ 11/219 Test  #11: unit_cli_string_and_integer_values .............   Passed    0.03 sec
+        Start  12: unit_cli_integer_bounds_and_overflow
+ 12/219 Test  #12: unit_cli_integer_bounds_and_overflow ...........   Passed    0.02 sec
+        Start  13: unit_cli_missing_and_invalid_values
+ 13/219 Test  #13: unit_cli_missing_and_invalid_values ............   Passed    0.03 sec
+        Start  14: unit_cli_duplicate_conflict_and_positional
+ 14/219 Test  #14: unit_cli_duplicate_conflict_and_positional .....   Passed    0.02 sec
+        Start  15: unit_cli_legacy_flags_behaviour_kept
+ 15/219 Test  #15: unit_cli_legacy_flags_behaviour_kept ...........   Passed    0.02 sec
+        Start  16: unit_json_invalid_state_transitions
+ 16/219 Test  #16: unit_json_invalid_state_transitions ............   Passed    0.02 sec
+        Start  17: unit_json_completion_validation
+ 17/219 Test  #17: unit_json_completion_validation ................   Passed    0.02 sec
+        Start  18: unit_json_numbers_nesting_and_escaping
+ 18/219 Test  #18: unit_json_numbers_nesting_and_escaping .........   Passed    0.06 sec
+        Start  19: unit_log_format_and_sanitize
+ 19/219 Test  #19: unit_log_format_and_sanitize ...................   Passed    0.02 sec
+        Start  20: unit_log_level_filtering_and_sink
+ 20/219 Test  #20: unit_log_level_filtering_and_sink ..............   Passed    0.02 sec
+        Start  21: unit_log_thread_safety
+ 21/219 Test  #21: unit_log_thread_safety .........................   Passed    0.02 sec
+        Start  22: unit_op_valid_lifecycle
+ 22/219 Test  #22: unit_op_valid_lifecycle ........................   Passed    0.02 sec
+        Start  23: unit_op_invalid_transitions_and_duplicates
+ 23/219 Test  #23: unit_op_invalid_transitions_and_duplicates .....   Passed    0.02 sec
+        Start  24: unit_op_cancel_is_not_retirement
+ 24/219 Test  #24: unit_op_cancel_is_not_retirement ...............   Passed    0.03 sec
+        Start  25: unit_registry_lookup_release_and_capacity
+ 25/219 Test  #25: unit_registry_lookup_release_and_capacity ......   Passed    0.02 sec
+        Start  26: unit_registry_shutdown_quarantines_in_flight
+ 26/219 Test  #26: unit_registry_shutdown_quarantines_in_flight ...   Passed    0.07 sec
+        Start  27: os_handle_close_destroys_named_event
+ 27/219 Test  #27: os_handle_close_destroys_named_event ...........   Passed    0.02 sec
+        Start  28: os_handle_release_keeps_object_open
+ 28/219 Test  #28: os_handle_release_keeps_object_open ............   Passed    0.02 sec
+        Start  29: os_handle_count_returns_to_baseline
+ 29/219 Test  #29: os_handle_count_returns_to_baseline ............   Passed    0.02 sec
+        Start  30: os_mapped_view_unmaps_memory
+ 30/219 Test  #30: os_mapped_view_unmaps_memory ...................   Passed    0.02 sec
+        Start  31: os_socket_close_and_winsock_session
+ 31/219 Test  #31: os_socket_close_and_winsock_session ............   Passed    0.02 sec
+        Start  32: os_clock_frequency_and_monotonic
+ 32/219 Test  #32: os_clock_frequency_and_monotonic ...............   Passed    0.02 sec
+        Start  33: os_qpc_cross_process_ping_pong
+ 33/219 Test  #33: os_qpc_cross_process_ping_pong .................   Passed    0.07 sec
+        Start  34: os_error_last_error_captured_immediately
+ 34/219 Test  #34: os_error_last_error_captured_immediately .......   Passed    0.02 sec
+        Start  35: os_op_real_cancel_of_pending_connect
+ 35/219 Test  #35: os_op_real_cancel_of_pending_connect ...........   Passed    0.02 sec
+        Start  36: os_op_real_overlapped_file_read
+ 36/219 Test  #36: os_op_real_overlapped_file_read ................   Passed    0.02 sec
+        Start  37: unit_json_escape
+ 37/219 Test  #37: unit_json_escape ...............................   Passed    0.02 sec
+        Start  38: unit_json_writer_structure
+ 38/219 Test  #38: unit_json_writer_structure .....................   Passed    0.02 sec
+        Start  39: unit_json_writer_nonfinite_is_null
+ 39/219 Test  #39: unit_json_writer_nonfinite_is_null .............   Passed    0.02 sec
+        Start  40: unit_cli_supported_flags
+ 40/219 Test  #40: unit_cli_supported_flags .......................   Passed    0.02 sec
+        Start  41: unit_cli_unknown_option_rejected
+ 41/219 Test  #41: unit_cli_unknown_option_rejected ...............   Passed    0.02 sec
+        Start  42: unit_cli_planned_option_rejected
+ 42/219 Test  #42: unit_cli_planned_option_rejected ...............   Passed    0.02 sec
+        Start  43: unit_cli_value_and_stray_word_rejected
+ 43/219 Test  #43: unit_cli_value_and_stray_word_rejected .........   Passed    0.02 sec
+        Start  44: unit_utf8_round_trip
+ 44/219 Test  #44: unit_utf8_round_trip ...........................   Passed    0.02 sec
+        Start  45: unit_win32_error_text
+ 45/219 Test  #45: unit_win32_error_text ..........................   Passed    0.02 sec
+        Start  46: unit_probe_status_names
+ 46/219 Test  #46: unit_probe_status_names ........................   Passed    0.02 sec
+        Start  47: probe_process_creation
+ 47/219 Test  #47: probe_process_creation .........................   Passed    0.08 sec
+        Start  48: probe_named_pipe
+ 48/219 Test  #48: probe_named_pipe ...............................   Passed    0.02 sec
+        Start  49: probe_loopback_socket
+ 49/219 Test  #49: probe_loopback_socket ..........................   Passed    0.03 sec
+        Start  50: probe_shared_memory
+ 50/219 Test  #50: probe_shared_memory ............................   Passed    0.02 sec
+        Start  51: probe_named_event
+ 51/219 Test  #51: probe_named_event ..............................   Passed    0.02 sec
+        Start  52: probe_named_semaphore
+ 52/219 Test  #52: probe_named_semaphore ..........................   Passed    0.02 sec
+        Start  53: probe_qpc
+ 53/219 Test  #53: probe_qpc ......................................   Passed    0.02 sec
+        Start  54: probe_waitable_timer
+ 54/219 Test  #54: probe_waitable_timer ...........................   Passed    0.04 sec
+        Start  55: probe_overlapped_io
+ 55/219 Test  #55: probe_overlapped_io ............................   Passed    0.02 sec
+        Start  56: probe_cancel_io
+ 56/219 Test  #56: probe_cancel_io ................................   Passed    0.02 sec
+        Start  57: probe_iocp
+ 57/219 Test  #57: probe_iocp .....................................   Passed    0.02 sec
+        Start  58: probe_report_has_all_probes
+ 58/219 Test  #58: probe_report_has_all_probes ....................   Passed    0.11 sec
+        Start  59: probe_ioring_optional
+ 59/219 Test  #59: probe_ioring_optional ..........................   Passed    0.05 sec
+        Start  60: m03_budget_shared_reservations
+ 60/219 Test  #60: m03_budget_shared_reservations .................   Passed    0.02 sec
+        Start  61: m03_pool_dimensions_and_batch_slots
+ 61/219 Test  #61: m03_pool_dimensions_and_batch_slots ............   Passed    0.02 sec
+        Start  62: m03_lease_move_lifetime_and_reuse
+ 62/219 Test  #62: m03_lease_move_lifetime_and_reuse ..............   Passed    0.02 sec
+        Start  63: m03_pool_exhaustion_and_timeout
+ 63/219 Test  #63: m03_pool_exhaustion_and_timeout ................   Passed    0.04 sec
+        Start  64: m03_queue_fifo_wrap_and_close
+ 64/219 Test  #64: m03_queue_fifo_wrap_and_close ..................   Passed    0.02 sec
+        Start  65: m03_queue_timeouts_preserve_owner
+ 65/219 Test  #65: m03_queue_timeouts_preserve_owner ..............   Passed    0.05 sec
+        Start  66: m03_close_releases_waiters
+ 66/219 Test  #66: m03_close_releases_waiters .....................   Passed    0.02 sec
+        Start  67: m03_queue_releases_undrained_leases
+ 67/219 Test  #67: m03_queue_releases_undrained_leases ............   Passed    0.02 sec
+        Start  68: m03_bounded_concurrent_frame_stress
+ 68/219 Test  #68: m03_bounded_concurrent_frame_stress ............   Passed    0.16 sec
+        Start  69: m03_bounded_pool_turnover_stress
+ 69/219 Test  #69: m03_bounded_pool_turnover_stress ...............   Passed    0.04 sec
+        Start  70: m03_crc_known_answers
+ 70/219 Test  #70: m03_crc_known_answers ..........................   Passed    0.02 sec
+        Start  71: m03_wire_golden_header
+ 71/219 Test  #71: m03_wire_golden_header .........................   Passed    0.02 sec
+        Start  72: m03_wire_payload_bounds
+ 72/219 Test  #72: m03_wire_payload_bounds ........................   Passed    0.02 sec
+        Start  73: m03_wire_channel_types
+ 73/219 Test  #73: m03_wire_channel_types .........................   Passed    0.02 sec
+        Start  74: m03_wire_malformed_header
+ 74/219 Test  #74: m03_wire_malformed_header ......................   Passed    0.02 sec
+        Start  75: m03_wire_corruption_and_validation_order
+ 75/219 Test  #75: m03_wire_corruption_and_validation_order .......   Passed    0.02 sec
+        Start  76: m03_data_order_across_epochs
+ 76/219 Test  #76: m03_data_order_across_epochs ...................   Passed    0.02 sec
+        Start  77: m03_parser_every_split
+ 77/219 Test  #77: m03_parser_every_split .........................   Passed    0.64 sec
+        Start  78: m03_parser_fragmented_and_coalesced
+ 78/219 Test  #78: m03_parser_fragmented_and_coalesced ............   Passed    0.02 sec
+        Start  79: m03_parser_rejects_truncation
+ 79/219 Test  #79: m03_parser_rejects_truncation ..................   Passed    0.02 sec
+        Start  80: m03_parser_fails_closed
+ 80/219 Test  #80: m03_parser_fails_closed ........................   Passed    0.02 sec
+        Start  81: m04_identity_and_names
+ 81/219 Test  #81: m04_identity_and_names .........................   Passed    0.03 sec
+        Start  82: m04_current_user_dacl
+ 82/219 Test  #82: m04_current_user_dacl ..........................   Passed    0.02 sec
+        Start  83: m04_quoting_and_deadline
+ 83/219 Test  #83: m04_quoting_and_deadline .......................   Passed    0.02 sec
+        Start  84: m04_lifecycle
+ 84/219 Test  #84: m04_lifecycle ..................................   Passed    0.02 sec
+        Start  85: m04_handshake_payload_validation
+ 85/219 Test  #85: m04_handshake_payload_validation ...............   Passed    0.02 sec
+        Start  86: m04_control_first_instance_and_budget
+ 86/219 Test  #86: m04_control_first_instance_and_budget ..........   Passed    0.02 sec
+        Start  87: m04_control_round_trip
+ 87/219 Test  #87: m04_control_round_trip .........................   Passed    0.02 sec
+        Start  88: m04_control_fragmentation
+ 88/219 Test  #88: m04_control_fragmentation ......................   Passed    0.05 sec
+        Start  89: m04_control_rejects_malformed_frames
+ 89/219 Test  #89: m04_control_rejects_malformed_frames ...........   Passed    0.04 sec
+        Start  90: m04_connect_and_accept_timeout
+ 90/219 Test  #90: m04_connect_and_accept_timeout .................   Passed    0.13 sec
+        Start  91: m04_control_cancel_read_timeout
+ 91/219 Test  #91: m04_control_cancel_read_timeout ................   Passed    0.07 sec
+        Start  92: m04_reject_foreign_pid
+ 92/219 Test  #92: m04_reject_foreign_pid .........................   Passed    0.08 sec
+        Start  93: m04_spawn_failure
+ 93/219 Test  #93: m04_spawn_failure ..............................   Passed    0.02 sec
+        Start  94: m04_real_session_shutdown
+ 94/219 Test  #94: m04_real_session_shutdown ......................   Passed    0.06 sec
+        Start  95: m04_reject_wrong_token
+ 95/219 Test  #95: m04_reject_wrong_token .........................   Passed    0.07 sec
+        Start  96: m04_handshake_timeout
+ 96/219 Test  #96: m04_handshake_timeout ..........................   Passed    3.02 sec
+        Start  97: m04_child_exit_before_connect
+ 97/219 Test  #97: m04_child_exit_before_connect ..................   Passed    0.07 sec
+        Start  98: m04_ignored_shutdown_terminates_child
+ 98/219 Test  #98: m04_ignored_shutdown_terminates_child ..........   Passed    0.21 sec
+        Start  99: m04_unexpected_peer_exit
+ 99/219 Test  #99: m04_unexpected_peer_exit .......................   Passed    0.05 sec
+        Start 100: m04_repeated_sessions_release_budget
+100/219 Test #100: m04_repeated_sessions_release_budget ...........   Passed    0.29 sec
+        Start 101: m05_offer_and_feedback_contract
+101/219 Test #101: m05_offer_and_feedback_contract ................   Passed    0.02 sec
+        Start 102: m05_pipe_integrity_100k
+102/219 Test #102: m05_pipe_integrity_100k ........................   Passed    0.49 sec
+        Start 103: m05_pipe_first_instance_and_pid
+103/219 Test #103: m05_pipe_first_instance_and_pid ................   Passed    0.02 sec
+        Start 104: m05_pipe_accept_and_read_timeout
+104/219 Test #104: m05_pipe_accept_and_read_timeout ...............   Passed    0.15 sec
+        Start 105: m05_pipe_fragmentation_and_corruption
+105/219 Test #105: m05_pipe_fragmentation_and_corruption ..........   Passed    0.02 sec
+        Start 106: m05_pipe_reject_truncated_stream
+106/219 Test #106: m05_pipe_reject_truncated_stream ...............   Passed    0.02 sec
+        Start 107: m06_socket_integrity_100k
+107/219 Test #107: m06_socket_integrity_100k ......................   Passed    0.33 sec
+        Start 108: m06_socket_wrong_token
+108/219 Test #108: m06_socket_wrong_token .........................   Passed    0.03 sec
+        Start 109: m06_socket_listener_closed
+109/219 Test #109: m06_socket_listener_closed .....................   Passed    1.04 sec
+        Start 110: m06_socket_disconnect_and_timeout
+110/219 Test #110: m06_socket_disconnect_and_timeout ..............   Passed    0.10 sec
+        Start 111: m07_shm_integrity_100k
+111/219 Test #111: m07_shm_integrity_100k .........................   Passed    0.26 sec
+        Start 112: m07_shm_wrap_full_and_timeout
+112/219 Test #112: m07_shm_wrap_full_and_timeout ..................   Passed    0.08 sec
+        Start 113: m07_shm_budget_collision_and_layout
+113/219 Test #113: m07_shm_budget_collision_and_layout ............   Passed    0.02 sec
+        Start 114: m07_shm_sleep_wakeup_stress
+114/219 Test #114: m07_shm_sleep_wakeup_stress ....................   Passed    0.28 sec
+        Start 115: m07_shm_detect_owned_child_exit
+115/219 Test #115: m07_shm_detect_owned_child_exit ................   Passed    0.06 sec
+        Start 116: m08_histogram_quantiles_and_bounds
+116/219 Test #116: m08_histogram_quantiles_and_bounds .............   Passed    0.02 sec
+        Start 117: m08_workloads_seed_and_bounds
+117/219 Test #117: m08_workloads_seed_and_bounds ..................   Passed    0.04 sec
+        Start 118: m08_measurement_wire_validation
+118/219 Test #118: m08_measurement_wire_validation ................   Passed    0.02 sec
+        Start 119: m08_scoped_counter_delta
+119/219 Test #119: m08_scoped_counter_delta .......................   Passed    0.02 sec
+        Start 120: m08_bench_pipe_workloads
+120/219 Test #120: m08_bench_pipe_workloads .......................   Passed    0.39 sec
+        Start 121: m08_bench_socket_workloads
+121/219 Test #121: m08_bench_socket_workloads .....................   Passed    0.47 sec
+        Start 122: m08_bench_shm_workloads
+122/219 Test #122: m08_bench_shm_workloads ........................   Passed    0.39 sec
+        Start 123: m09_fixed_batch_limits
+123/219 Test #123: m09_fixed_batch_limits .........................   Passed    0.08 sec
+        Start 124: m09_queue_adaptive_backpressure
+124/219 Test #124: m09_queue_adaptive_backpressure ................   Passed    0.36 sec
+        Start 125: m09_real_notification_modes
+125/219 Test #125: m09_real_notification_modes ....................   Passed    0.34 sec
+        Start 126: m09_shm_notification_million_handoffs
+126/219 Test #126: m09_shm_notification_million_handoffs ..........   Passed    1.71 sec
+        Start 127: m10_pipe_iocp_benchmark
+127/219 Test #127: m10_pipe_iocp_benchmark ........................   Passed    0.50 sec
+        Start 128: m10_socket_iocp_benchmark
+128/219 Test #128: m10_socket_iocp_benchmark ......................   Passed    0.51 sec
+        Start 129: m10_iocp_cancel_retires_pending_read
+129/219 Test #129: m10_iocp_cancel_retires_pending_read ...........   Passed    0.10 sec
+        Start 130: m10_file_depth_and_order
+130/219 Test #130: m10_file_depth_and_order .......................   Passed    0.04 sec
+        Start 131: m10_file_empty_and_budget
+131/219 Test #131: m10_file_empty_and_budget ......................   Passed    0.02 sec
+        Start 132: m10_file_invalid_requests
+132/219 Test #132: m10_file_invalid_requests ......................   Passed    0.03 sec
+        Start 133: m10_measurement_execution_wire
+133/219 Test #133: m10_measurement_execution_wire .................   Passed    0.02 sec
+        Start 134: m10b_ring_group_or_fallback
+134/219 Test #134: m10b_ring_group_or_fallback ....................   Passed    0.04 sec
+        Start 135: m10b_adaptive_file_order_and_limits
+135/219 Test #135: m10b_adaptive_file_order_and_limits ............   Passed    0.04 sec
+        Start 136: m10b_depth_controller
+136/219 Test #136: m10b_depth_controller ..........................   Passed    0.02 sec
+        Start 137: m11_log_parse_and_wire
+137/219 Test #137: m11_log_parse_and_wire .........................   Passed    0.02 sec
+        Start 138: m11_log_split_across_chunks
+138/219 Test #138: m11_log_split_across_chunks ....................   Passed    0.02 sec
+        Start 139: m11_generated_all_transports
+139/219 Test #139: m11_generated_all_transports ...................   Passed    0.16 sec
+        Start 140: m11_file_order_ring_and_iocp
+140/219 Test #140: m11_file_order_ring_and_iocp ...................   Passed    0.12 sec
+        Start 141: m11_reject_empty_and_oversized
+141/219 Test #141: m11_reject_empty_and_oversized .................   Passed    0.09 sec
+        Start 142: m12_drab_aimd_and_guard
+142/219 Test #142: m12_drab_aimd_and_guard ........................   Passed    0.02 sec
+        Start 143: m12_feedback_wire_and_flags
+143/219 Test #143: m12_feedback_wire_and_flags ....................   Passed    0.02 sec
+        Start 144: m12_actual_feedback_and_deadline
+144/219 Test #144: m12_actual_feedback_and_deadline ...............   Passed    0.40 sec
+        Start 145: m12_drab_demo
+145/219 Test #145: m12_drab_demo ..................................   Passed    0.26 sec
+        Start 146: m12_timer_calibration
+146/219 Test #146: m12_timer_calibration ..........................   Passed    0.05 sec
+        Start 147: m13_pipe_to_socket
+147/219 Test #147: m13_pipe_to_socket .............................   Passed    0.07 sec
+        Start 148: m13_pipe_to_shm
+148/219 Test #148: m13_pipe_to_shm ................................   Passed    0.07 sec
+        Start 149: m13_socket_to_pipe
+149/219 Test #149: m13_socket_to_pipe .............................   Passed    0.07 sec
+        Start 150: m13_socket_to_shm
+150/219 Test #150: m13_socket_to_shm ..............................   Passed    0.07 sec
+        Start 151: m13_shm_to_pipe
+151/219 Test #151: m13_shm_to_pipe ................................   Passed    0.07 sec
+        Start 152: m13_shm_to_socket
+152/219 Test #152: m13_shm_to_socket ..............................   Passed    0.07 sec
+        Start 153: m13_rollback_precommit
+153/219 Test #153: m13_rollback_precommit .........................   Passed    0.29 sec
+        Start 154: m13_commit_ack_loss
+154/219 Test #154: m13_commit_ack_loss ............................   Passed    0.11 sec
+        Start 155: m13_slow_consumer_budget
+155/219 Test #155: m13_slow_consumer_budget .......................   Passed    1.89 sec
+        Start 156: m13_hundred_migrations
+156/219 Test #156: m13_hundred_migrations .........................   Passed    0.60 sec
+        Start 157: m13_threshold_and_wire
+157/219 Test #157: m13_threshold_and_wire .........................   Passed    0.02 sec
+        Start 158: m14_margin_and_hysteresis
+158/219 Test #158: m14_margin_and_hysteresis ......................   Passed    0.02 sec
+        Start 159: m14_cooldown_pair_learning
+159/219 Test #159: m14_cooldown_pair_learning .....................   Passed    0.02 sec
+        Start 160: m14_causal_rate_and_invalid_inputs
+160/219 Test #160: m14_causal_rate_and_invalid_inputs .............   Passed    0.02 sec
+        Start 161: m14_live_camo_benchmark
+161/219 Test #161: m14_live_camo_benchmark ........................   Passed    5.34 sec
+        Start 162: m14_live_camo_demo
+162/219 Test #162: m14_live_camo_demo .............................   Passed    0.36 sec
+        Start 163: m15_horizon_warmup_coverage
+163/219 Test #163: m15_horizon_warmup_coverage ....................   Passed    0.02 sec
+        Start 164: m15_forecast_causality_shift
+164/219 Test #164: m15_forecast_causality_shift ...................   Passed    0.02 sec
+        Start 165: m15_calibration_schema
+165/219 Test #165: m15_calibration_schema .........................   Passed    0.02 sec
+        Start 166: m15_model_and_eligibility
+166/219 Test #166: m15_model_and_eligibility ......................   Passed    0.02 sec
+        Start 167: m15_live_calibrated_camo
+167/219 Test #167: m15_live_calibrated_camo .......................   Passed    3.19 sec
+        Start 168: m16_joint_bounds_and_warmup
+168/219 Test #168: m16_joint_bounds_and_warmup ....................   Passed    0.02 sec
+        Start 169: m16_live_independent
+169/219 Test #169: m16_live_independent ...........................   Passed    3.22 sec
+        Start 170: m16_live_reactive
+170/219 Test #170: m16_live_reactive ..............................   Passed    3.19 sec
+        Start 171: m16_live_predictive
+171/219 Test #171: m16_live_predictive ............................   Passed    3.18 sec
+        Start 172: m17_uncertainty_feasibility
+172/219 Test #172: m17_uncertainty_feasibility ....................   Passed    0.02 sec
+        Start 173: m17_file_depth_and_notify_candidates
+173/219 Test #173: m17_file_depth_and_notify_candidates ...........   Passed    0.02 sec
+        Start 174: m17_live_jaco_x
+174/219 Test #174: m17_live_jaco_x ................................   Passed    3.18 sec
+        Start 175: unit_test_list_matches
+175/219 Test #175: unit_test_list_matches .........................   Passed    0.02 sec
+        Start 176: cli_bench_help
+176/219 Test #176: cli_bench_help .................................   Passed    0.13 sec
+        Start 177: cli_bench_help_short
+177/219 Test #177: cli_bench_help_short ...........................   Passed    0.06 sec
+        Start 178: cli_bench_version
+178/219 Test #178: cli_bench_version ..............................   Passed    0.06 sec
+        Start 179: cli_bench_no_action
+179/219 Test #179: cli_bench_no_action ............................   Passed    0.06 sec
+        Start 180: cli_bench_unknown_option
+180/219 Test #180: cli_bench_unknown_option .......................   Passed    0.06 sec
+        Start 181: cli_bench_planned_option
+181/219 Test #181: cli_bench_planned_option .......................   Passed    0.06 sec
+        Start 182: cli_bench_value_on_flag
+182/219 Test #182: cli_bench_value_on_flag ........................   Passed    0.06 sec
+        Start 183: cli_bench_json_without_probe
+183/219 Test #183: cli_bench_json_without_probe ...................   Passed    0.06 sec
+        Start 184: cli_bench_probe_text
+184/219 Test #184: cli_bench_probe_text ...........................   Passed    0.18 sec
+        Start 185: cli_bench_probe_json
+185/219 Test #185: cli_bench_probe_json ...........................   Passed    0.15 sec
+        Start 186: cli_demo_help
+186/219 Test #186: cli_demo_help ..................................   Passed    0.06 sec
+        Start 187: cli_demo_version
+187/219 Test #187: cli_demo_version ...............................   Passed    0.07 sec
+        Start 188: cli_demo_no_action
+188/219 Test #188: cli_demo_no_action .............................   Passed    1.73 sec
+        Start 189: cli_demo_unknown_option
+189/219 Test #189: cli_demo_unknown_option ........................   Passed    0.06 sec
+        Start 190: cli_demo_planned_option
+190/219 Test #190: cli_demo_planned_option ........................   Passed    0.06 sec
+        Start 191: cli_bench_duplicate_option
+191/219 Test #191: cli_bench_duplicate_option .....................   Passed    0.06 sec
+        Start 192: cli_demo_duplicate_option
+192/219 Test #192: cli_demo_duplicate_option ......................   Passed    0.07 sec
+        Start 193: cli_bench_m08_json
+193/219 Test #193: cli_bench_m08_json .............................   Passed    0.11 sec
+        Start 194: cli_bench_m09_json
+194/219 Test #194: cli_bench_m09_json .............................   Passed    0.21 sec
+        Start 195: cli_bench_m08_timeout
+195/219 Test #195: cli_bench_m08_timeout ..........................   Passed    1.09 sec
+        Start 196: cli_bench_m08_invalid_size
+196/219 Test #196: cli_bench_m08_invalid_size .....................   Passed    0.06 sec
+        Start 197: cli_bench_m09_invalid_notify
+197/219 Test #197: cli_bench_m09_invalid_notify ...................   Passed    0.05 sec
+        Start 198: cli_bench_m09_future_exec
+198/219 Test #198: cli_bench_m09_future_exec ......................   Passed    0.05 sec
+        Start 199: cli_bench_m09_invalid_static_batch
+199/219 Test #199: cli_bench_m09_invalid_static_batch .............   Passed    0.06 sec
+        Start 200: cli_bench_m10_pipe_iocp
+200/219 Test #200: cli_bench_m10_pipe_iocp ........................   Passed    0.11 sec
+        Start 201: cli_bench_m10_socket_iocp
+201/219 Test #201: cli_bench_m10_socket_iocp ......................   Passed    0.10 sec
+        Start 202: cli_bench_m10_shm_rejects_iocp
+202/219 Test #202: cli_bench_m10_shm_rejects_iocp .................   Passed    0.05 sec
+        Start 203: cli_demo_m11_json
+203/219 Test #203: cli_demo_m11_json ..............................   Passed    0.10 sec
+        Start 204: cli_demo_m11_conflicting_source
+204/219 Test #204: cli_demo_m11_conflicting_source ................   Passed    0.05 sec
+        Start 205: cli_demo_m11_invalid_file_depth
+205/219 Test #205: cli_demo_m11_invalid_file_depth ................   Passed    0.05 sec
+        Start 206: cli_bench_m12_drab
+206/219 Test #206: cli_bench_m12_drab .............................   Passed    0.19 sec
+        Start 207: cli_bench_m13_threshold
+207/219 Test #207: cli_bench_m13_threshold ........................   Passed    0.10 sec
+        Start 208: cli_bench_m13_reject_iocp
+208/219 Test #208: cli_bench_m13_reject_iocp ......................   Passed    0.06 sec
+        Start 209: cli_bench_m14_camo
+209/219 Test #209: cli_bench_m14_camo .............................   Passed    0.11 sec
+        Start 210: cli_bench_m14_reject_iocp
+210/219 Test #210: cli_bench_m14_reject_iocp ......................   Passed    0.06 sec
+        Start 211: cli_bench_m15_calibration_missing
+211/219 Test #211: cli_bench_m15_calibration_missing ..............   Passed    0.06 sec
+        Start 212: cli_bench_m15_calibration_wrong_mode
+212/219 Test #212: cli_bench_m15_calibration_wrong_mode ...........   Passed    0.06 sec
+        Start 213: cli_m16_independent
+213/219 Test #213: cli_m16_independent ............................   Passed    0.17 sec
+        Start 214: cli_m16_jaco
+214/219 Test #214: cli_m16_jaco ...................................   Passed    0.11 sec
+        Start 215: cli_m16_predictive
+215/219 Test #215: cli_m16_predictive .............................   Passed    0.11 sec
+        Start 216: cli_m17_jaco_x
+216/219 Test #216: cli_m17_jaco_x .................................   Passed    0.11 sec
+        Start 217: cli_m17_no_notify
+217/219 Test #217: cli_m17_no_notify ..............................   Passed    0.11 sec
+        Start 218: cli_m17_no_depth_generated
+218/219 Test #218: cli_m17_no_depth_generated .....................   Passed    0.06 sec
+        Start 219: cli_m17_wrong_mode
+219/219 Test #219: cli_m17_wrong_mode .............................   Passed    0.06 sec
+
+100% tests passed out of 219
+
+Label Time Summary:
+benchmark      =   5.94 sec*proc (22 tests)
+capability     =   0.73 sec*proc (14 tests)
+cli            =   6.48 sec*proc (44 tests)
+integration    =  34.83 sec*proc (83 tests)
+m02            =   1.10 sec*proc (37 tests)
+m03            =   1.27 sec*proc (21 tests)
+m04            =   4.31 sec*proc (20 tests)
+m05            =   0.71 sec*proc (6 tests)
+m06            =   1.50 sec*proc (4 tests)
+m07            =   0.70 sec*proc (5 tests)
+m08            =   2.60 sec*proc (10 tests)
+m09            =   2.87 sec*proc (8 tests)
+m10            =   1.48 sec*proc (10 tests)
+m10b           =   0.10 sec*proc (3 tests)
+m11            =   0.60 sec*proc (8 tests)
+m12            =   0.93 sec*proc (6 tests)
+m13            =   3.48 sec*proc (13 tests)
+m14            =   5.93 sec*proc (7 tests)
+m15            =   3.39 sec*proc (7 tests)
+m16            =  10.01 sec*proc (7 tests)
+m17            =   3.56 sec*proc (7 tests)
+optional       =   0.05 sec*proc (1 test)
+os             =   0.27 sec*proc (10 tests)
+slow           =   2.78 sec*proc (4 tests)
+standalone     =   0.26 sec*proc (1 test)
+transport      =   2.90 sec*proc (15 tests)
+unit           =   0.92 sec*proc (36 tests)
+
+Total Test time (real) =  48.80 sec

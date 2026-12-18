@@ -1,0 +1,1 @@
+﻿{"schema":"kernivex.etw.v1","status":"blocked","stage":"StartTrace","win32_code":5,"scope":"controlled probe thread only","pid":39884,"tid":45280,"events_lost":null,"log_buffers_lost":null,"nt_syscalls":null,"context_switches_in":null}
