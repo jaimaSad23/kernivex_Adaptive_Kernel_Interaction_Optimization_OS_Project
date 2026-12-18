@@ -1,4 +1,6 @@
 #include "kernivex/runtime/benchmark.hpp"
+#include "kernivex/optimization/drab.hpp"
+#include <atomic>
 #include "kernivex/core/json_writer.hpp"
 #include "kernivex/memory/bounded_queue.hpp"
 #include "kernivex/telemetry/capabilities.hpp"
@@ -80,7 +82,7 @@ void build_json(core::JsonWriter& j) {
 }
 }
 const char* name(Mode m) noexcept {
-    switch(m) { case Mode::static_one:return "static";case Mode::fixed:return "fixed";case Mode::queue_adaptive:return "queue-adaptive"; }
+    switch(m) { case Mode::static_one:return "static";case Mode::fixed:return "fixed";case Mode::queue_adaptive:return "queue-adaptive";case Mode::drab:return "drab"; }
     return "unknown";
 }
 core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& a) {
@@ -89,7 +91,8 @@ core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& a) {
     if(mode=="static") c.mode=Mode::static_one;
     else if(mode=="fixed") c.mode=Mode::fixed;
     else if(mode=="queue-adaptive") c.mode=Mode::queue_adaptive;
-    else if(mode=="drab"||mode=="threshold-migration"||mode=="camo"||mode=="independent"||mode=="jaco"||mode=="predictive"||mode=="jaco-x")
+    else if(mode=="drab") c.mode=Mode::drab;
+    else if(mode=="threshold-migration"||mode=="camo"||mode=="independent"||mode=="jaco"||mode=="predictive"||mode=="jaco-x")
         return usage("requested mode is not implemented yet");
     else return usage("unknown benchmark mode");
     const auto t=a.string_value("--transport").value_or("pipe");
@@ -103,12 +106,12 @@ core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& a) {
     c.size=static_cast<std::uint32_t>(number("--size",256));
     c.seed=static_cast<std::uint64_t>(number("--seed",1));
     c.batch=static_cast<std::uint32_t>(number("--batch",c.mode==Mode::static_one?1:c.mode==Mode::fixed?16:128));
-    c.max_wait_us=static_cast<std::uint32_t>(number("--max-wait-us",c.mode==Mode::fixed?500:0));
+    c.max_wait_us=static_cast<std::uint32_t>(number("--max-wait-us",c.mode==Mode::fixed?500:c.mode==Mode::drab?2000:0));
     c.measurement.deadline_us=static_cast<std::uint64_t>(number("--deadline-us",1000));
     c.measurement.consumer_delay_us=static_cast<std::uint64_t>(number("--consumer-delay-us",c.workload==workload::Kind::slow_consumer?50:0));
     c.measurement.timeout_s=static_cast<std::uint64_t>(number("--timeout-s",120));
     if(c.mode==Mode::static_one && c.batch!=1) return usage("static requires --batch 1");
-    if(c.mode!=Mode::fixed && c.max_wait_us) return usage("static and queue-adaptive require --max-wait-us 0");
+    if(c.mode!=Mode::fixed && c.mode!=Mode::drab && c.max_wait_us) return usage("static and queue-adaptive require --max-wait-us 0");
     if(a.has("--notify")&&c.kind!=transport::Kind::shm) return usage("--notify is only valid for shared memory");
     auto notify=a.string_value("--notify").value_or("sleep-flag");
     bool found=false;
@@ -122,19 +125,32 @@ core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& a) {
     if(number("--queue-depth",1)!=1) return usage("queue depth > 1 requires independent file reads, not an ordered benchmark stream");
     return c;
 }
-core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
+static core::Result<BenchResult> run_pipeline(BenchConfig c,const DemoSource* source) {
+    c.measurement.interval_feedback=c.mode==Mode::drab;
+    c.measurement.log_records=source!=nullptr;
+    c.measurement.variable_count=source&&source->input.has_value();
+    if(source) {
+        if(source->file_depth<1||source->file_depth>16||(!source->input&&(!source->generated_lines||source->generated_lines>max_log_lines)))return usage("invalid demo source");
+        c.measurement.messages=source->input?max_log_lines:source->generated_lines;
+    }
     if(!QpcClock::frequency_valid()) return failure("QPC frequency unavailable");
     // Public entry point also validates configurations constructed without CLI.
     if(c.measurement.messages<1||c.measurement.messages>10000000||c.size<1||c.size>protocol::max_payload||
        c.batch<1||c.batch>transport::max_batch||c.max_wait_us>100000||c.measurement.timeout_s<1||c.measurement.timeout_s>3600||
        c.measurement.deadline_us>10000000||c.measurement.consumer_delay_us>100000||
-       c.mode<Mode::static_one||c.mode>Mode::queue_adaptive||c.kind<transport::Kind::pipe||c.kind>transport::Kind::shm||
+       c.mode<Mode::static_one||c.mode>Mode::drab||c.kind<transport::Kind::pipe||c.kind>transport::Kind::shm||
        c.workload<workload::Kind::steady||c.workload>workload::Kind::slow_consumer||
        c.notify<transport::Notify::per_message||c.notify>transport::Notify::grouped||
        c.seed>static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)())||
        (c.measurement.iocp&&c.kind==transport::Kind::shm)||
-       (c.mode==Mode::static_one&&c.batch!=1)||(c.mode!=Mode::fixed&&c.max_wait_us)) return usage("invalid configuration");
+       (c.mode==Mode::static_one&&c.batch!=1)||(c.mode!=Mode::fixed&&c.mode!=Mode::drab&&c.max_wait_us)) return usage("invalid configuration");
     const auto d=process::after(std::chrono::seconds(static_cast<std::int64_t>(c.measurement.timeout_s)));
+    BenchResult result;
+    if(c.mode==Mode::drab) {
+        auto calibration=calibrate_timer_overshoot(d);if(!calibration)return calibration.error();
+        result.timer_overshoot_us=calibration.value();
+    }
+    optimization::Drab drab(c.batch,c.max_wait_us,c.measurement.deadline_us,result.timer_overshoot_us);
     memory::Budget budget;
     memory::BufferPool pool(budget,benchmark_pool_slots);
     memory::BoundedQueue queue(benchmark_queue_capacity);
@@ -153,9 +169,48 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
     telemetry::Histogram lag;
     std::optional<core::Error> worker_error;
     bool worker_exception=false;
+    std::atomic<std::uint64_t> offered_count{0};
+    std::optional<io::FileReadStats> file_stats;
     std::jthread worker([&](std::stop_token stop) {
         try {
             auto generate=[&]() -> core::Result<void> {
+                if(source) {
+                    std::uint64_t seq=0;
+                    auto emit=[&](std::span<const std::uint8_t> bytes)->core::Result<void> {
+                        if(stop.stop_requested())return failure("log producer cancelled");
+                        if(std::chrono::steady_clock::now()>=d)return timeout();
+                        if(bytes.empty()||bytes.size()>protocol::max_payload||seq>=c.measurement.messages)return usage("log line size/count limit exceeded");
+                        const auto offered=QpcClock::now();++seq;if(c.mode==Mode::drab)++offered_count;
+                        if(!lag.add(0))return failure("log count overflow");
+                        memory::BufferLease lease;auto flow=pool.acquire(lease,d);if(flow!=Flow::ok)return flow_error(flow);
+                        auto n=protocol::encode(protocol::Channel::data,{protocol::Type::data,1,seq,static_cast<std::uint64_t>(offered)},bytes,lease.storage());
+                        if(!n)return n.error();
+                        if(!lease.set_size(n.value()))return failure("invalid log buffer size");
+                        flow=queue.push(lease,d);if(flow!=Flow::ok)return flow_error(flow);return {};
+                    };
+                    if(source->input) {
+                        auto reservation=budget.reserve(protocol::max_payload);if(!reservation)return failure("log splitter buffer budget exhausted");
+                        LogSplitter splitter;
+                        auto reader=io::FileReader::open(*source->input,budget,source->file_backend,source->file_depth);if(!reader)return reader.error();
+                        while(!stop.stop_requested()) {
+                            auto chunk=reader.value()->read_next_adaptive(d);if(!chunk)return chunk.error();
+                            if(chunk.value().empty())break;
+                            auto r=splitter.feed(chunk.value(),emit);if(!r)return r.error();
+                        }
+                        if(stop.stop_requested())return failure("log producer cancelled");
+                        auto r=splitter.finish(emit);if(!r)return r.error();
+                        file_stats=reader.value()->stats();
+                    } else {
+                        // Generated records are at most 128 bytes; one transient record, not a stored dataset.
+                        auto reservation=budget.reserve(128);if(!reservation)return failure("log generator buffer budget exhausted");
+                        for(std::uint64_t n=1;n<=source->generated_lines;++n) {
+                            auto line=generated_log(c.seed,n);
+                            auto r=emit(std::span(reinterpret_cast<const std::uint8_t*>(line.data()),line.size()));if(!r)return r.error();
+                        }
+                    }
+                    if(!seq)return usage("empty log file; at least one record required");
+                    return {};
+                }
                 workload::Generator g(c.workload,c.seed,c.size);
                 for(std::uint64_t seq=1;seq<=c.measurement.messages;++seq) {
                     const auto arrival=g.next();
@@ -164,6 +219,7 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
                     // Application enqueue attempt starts here, before pool and
                     // queue admission; include those backpressure delays in latency.
                     const auto offered=QpcClock::now();
+                    if(c.mode==Mode::drab)++offered_count;
                     auto late=ns_between(target.value(),offered);
                     if(!late||!lag.add(*late)) return failure("arrival lateness measurement failed");
                     memory::BufferLease lease;
@@ -184,7 +240,10 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
     });
     WorkerGuard guard{worker,queue,pool};
     Digest digest;
-    BenchResult result;
+    LogSummary expected_logs;
+    auto interval_start=std::chrono::steady_clock::now();
+    std::uint64_t last_sample=0,last_offered=0,busy_us=0;
+    std::size_t last_queue=0;
     std::uint64_t payload_bytes=0;
     std::array<memory::BufferLease,transport::max_batch> leases;
     std::array<protocol::FrameView,transport::max_batch> frames{};
@@ -198,6 +257,10 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
         }
         std::size_t count=0,bytes=0;
         core::QpcTicks flush_at=0;
+        // An interval with no sent records carries no P99 evidence. Clear
+        // intentional wait after an idle interval instead of inventing a sample.
+        if(c.mode==Mode::drab&&digest.count==last_sample&&std::chrono::steady_clock::now()-interval_start>=std::chrono::milliseconds(50))drab.observe({});
+        const auto target_batch=c.mode==Mode::drab?drab.batch():c.batch;
         // pending is one frame look-ahead, not an extra unbounded queue.
         while(pending) {
             auto decoded=protocol::decode(protocol::Channel::data,pending.bytes());if(!decoded) return decoded.error();
@@ -208,9 +271,16 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
                 if(!limit) return limit.error();
                 flush_at=limit.value();
             }
+            if(!count&&c.mode==Mode::drab) {
+                auto now=QpcClock::now();auto age=ns_between(static_cast<core::QpcTicks>(f.fields.enqueue_qpc),now);
+                if(!age)return failure("invalid DRAB oldest age");
+                const auto remaining=drab.remaining_wait((*age+999)/1000);
+                auto limit=qpc_add_ns(now,static_cast<std::int64_t>(remaining)*1000);if(!limit)return limit.error();
+                flush_at=limit.value();
+            }
             bytes+=pending.bytes().size();
             leases[count]=std::move(pending); frames[count]=f; ++count;
-            if(count==c.batch||bytes==batch_byte_cap||digest.count+count==c.measurement.messages) break;
+            if(count==target_batch||bytes==batch_byte_cap||digest.count+count==c.measurement.messages) break;
             // Fixed mode waits only up to the oldest enqueue's limit. Static
             // and queue-adaptive never deliberately wait for an additional frame.
             if(flush_at&&QpcClock::now()>=flush_at) break;
@@ -228,14 +298,44 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
             if(flush_at&&QpcClock::now()>=flush_at) break;
         }
         if(!count) return failure("empty batch invariant");
+        const auto flush_start=QpcClock::now();
+        if(c.mode==Mode::drab&&c.measurement.deadline_us) {
+            auto age=ns_between(static_cast<core::QpcTicks>(frames[0].fields.enqueue_qpc),flush_start);
+            if(!age)return failure("invalid DRAB dispatch age");
+            if((*age+999)/1000+drab.flush_us()+result.timer_overshoot_us+50>=c.measurement.deadline_us)++result.deadline_guard_flushes;
+        }
         step=data->send_batch(std::span(frames).first(count),d);
         if(!step) return peer_or_original(*session,step.error(),d);
+        if(c.mode==Mode::drab) {
+            auto ns=ns_between(flush_start,QpcClock::now());if(!ns)return failure("invalid DRAB flush duration");
+            const auto us=(*ns+999)/1000;drab.observe_flush(us);busy_us+=us;
+        }
         for(std::size_t i=0;i<count;++i) {
+            if(source)expected_logs.add(frames[i].payload);
             digest.add(frames[i].fields.sequence,frames[i].payload);payload_bytes+=frames[i].payload.size();leases[i].reset();
         }
         ++result.batches;
         result.largest_batch=(std::max)(result.largest_batch,std::uint64_t(count));
         result.largest_batch_bytes=(std::max)(result.largest_batch_bytes,std::uint64_t(bytes));
+        if(c.mode==Mode::drab&&std::chrono::steady_clock::now()-interval_start>=std::chrono::milliseconds(50)) {
+            // This marker is an interval sampling barrier, NOT a migration drain.
+            // It is sent between batches; the consumer has received all preceding DATA.
+            const auto barrier_start=QpcClock::now();
+            const protocol::FrameView mark{{protocol::Type::sample_mark,process::initial_epoch,digest.count,0},{}};
+            step=data->send_batch(std::span(&mark,1),d);if(!step)return peer_or_original(*session,step.error(),d);
+            auto frame=session->control()->receive(d);if(!frame)return frame.error();
+            if(frame.value().fields.type==protocol::Type::error)return decode_peer_error(frame.value().payload);
+            if(frame.value().fields.type!=protocol::Type::feedback||frame.value().fields.epoch!=process::initial_epoch)return integrity("expected interval feedback");
+            auto observed=decode_interval(frame.value().payload);if(!observed)return observed.error();
+            if(observed.value().total!=digest.count||observed.value().count!=digest.count-last_sample)return integrity("interval feedback boundary mismatch");
+            auto overhead=ns_between(barrier_start,QpcClock::now());if(!overhead)return failure("invalid feedback duration");result.feedback_ns+=*overhead;
+            const auto decision_start=QpcClock::now();const auto now=std::chrono::steady_clock::now();
+            const auto elapsed=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(now-interval_start).count());
+            const auto offered=offered_count.load();const auto q=queue.size();
+            drab.observe({observed.value().count,(observed.value().p99_ns+999)/1000,offered-last_offered,elapsed,busy_us,q>last_queue});
+            auto decision=ns_between(decision_start,QpcClock::now());if(!decision)return failure("invalid decision time");result.controller_ns+=*decision;++result.decisions;
+            interval_start=now;last_sample=digest.count;last_offered=offered;last_queue=q;busy_us=0;
+        }
         if(digest.count%1024<count) {step=meter.sample(budget);if(!step) return step.error();}
     }
     // At this point either every requested frame was drained, or the producer
@@ -243,9 +343,20 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
     worker.join();
     if(worker_exception) return failure("workload generator threw an exception");
     if(worker_error) return *worker_error;
-    if(digest.count!=c.measurement.messages||lag.summary().count!=digest.count) return integrity("incomplete workload generation");
+    if(!digest.count||(!c.measurement.variable_count&&digest.count!=c.measurement.messages)||lag.summary().count!=digest.count) return integrity("incomplete workload generation");
     auto measured=finish_measured(*session,*data,digest,payload_bytes,d);
     if(!measured) return measured.error();
+    if(source) {
+        auto frame=session->control()->receive(d);if(!frame)return frame.error();
+        if(frame.value().fields.type==protocol::Type::error)return decode_peer_error(frame.value().payload);
+        if(frame.value().fields.type!=protocol::Type::feedback||frame.value().fields.epoch!=process::initial_epoch)return integrity("expected log summary feedback");
+        auto logs=decode_log_summary(frame.value().payload);if(!logs)return logs.error();
+        if(logs.value()!=expected_logs)return integrity("producer/consumer log summary mismatch");
+        if(file_stats&&file_stats->bytes!=payload_bytes)return integrity("file bytes and delivered log bytes differ");
+        result.logs=logs.value();result.file=file_stats;
+    }
+    result.final_batch=c.mode==Mode::drab?drab.batch():c.batch;
+    result.final_wait_us=c.mode==Mode::drab?drab.wait_us():c.max_wait_us;
     const auto elapsed=ns_between(origin,QpcClock::now());
     if(!elapsed||!*elapsed) return failure("invalid benchmark duration");
     step=meter.sample(budget);if(!step) return step.error();
@@ -254,6 +365,8 @@ core::Result<BenchResult> run_benchmark(const BenchConfig& c) {
     data->close();step=session->shutdown(d);if(!step) return step.error();
     return result;
 }
+core::Result<BenchResult> run_benchmark(const BenchConfig& c) {return run_pipeline(c,nullptr);}
+core::Result<BenchResult> run_demo(const BenchConfig& c,const DemoSource& source) {return run_pipeline(c,&source);}
 std::string bench_json(const BenchConfig& c,const BenchResult& r) {
     core::JsonWriter j;j.begin_object().key("schema").string_value("kernivex.bench.v1").key("status").string_value("ok");
     config_json(j,c);
@@ -285,9 +398,37 @@ std::string bench_json(const BenchConfig& c,const BenchResult& r) {
         .key("max_batch_bytes").uint_value(r.largest_batch_bytes).key("mean_batch_messages").double_value(static_cast<double>(cr.count)/static_cast<double>(r.batches))
         .key("byte_cap").uint_value(batch_byte_cap).end_object();
     j.key("migration").begin_object().key("count").uint_value(0).key("rollbacks").uint_value(0).key("pause_us_total").uint_value(0).end_object();
-    j.key("controller").begin_object().key("decisions").uint_value(0).key("overhead_us_total").uint_value(0).end_object();
+    j.key("controller").begin_object().key("decisions").uint_value(r.decisions).key("overhead_us_total").double_value(static_cast<double>(r.controller_ns)/1000)
+        .key("feedback_us_total").double_value(static_cast<double>(r.feedback_ns)/1000).key("timer_overshoot_us").uint_value(r.timer_overshoot_us)
+        .key("deadline_guard_flushes").uint_value(r.deadline_guard_flushes).key("final_batch").uint_value(r.final_batch).key("final_wait_us").uint_value(r.final_wait_us).end_object();
     auto system=telemetry::collect_system_info();j.key("capabilities").begin_object().key("windows_build").string_value(system.windows_build)
         .key("ioring").string_value("not probed in this run").key("etw").string_value("unavailable").end_object();
+    build_json(j);j.end_object();return j.str();
+}
+std::string demo_json(const BenchConfig& c,const DemoSource& source,const BenchResult& r) {
+    core::JsonWriter j;const auto& logs=*r.logs;
+    j.begin_object().key("schema").string_value("kernivex.demo.v1").key("status").string_value("ok")
+        .key("source").string_value(source.input?"file":"generated").key("mode").string_value(name(c.mode)).key("transport").string_value(transport::name(c.kind))
+        .key("exec").string_value(c.measurement.iocp?"iocp":"sync").key("lines").uint_value(logs.lines).key("bytes").uint_value(logs.bytes)
+        .key("checksum").string_value(std::to_string(r.consumer.checksum)).key("checksum_ok").bool_value(true).key("summary_match").bool_value(true)
+        .key("severity").begin_object();
+    constexpr std::array names{"DEBUG","INFO","WARN","ERROR","unknown"};for(std::size_t i=0;i<names.size();++i)j.key(names[i]).uint_value(logs.severity[i]);j.end_object();
+    std::array<std::pair<std::uint64_t,unsigned>,500> top{};for(unsigned i=0;i<top.size();++i)top[i]={logs.status[i],100+i};
+    std::sort(top.begin(),top.end(),[](auto a,auto b){return a.first!=b.first?a.first>b.first:a.second<b.second;});
+    j.key("top_status_codes").begin_array();for(unsigned i=0;i<5&&top[i].first;++i)j.begin_object().key("code").uint_value(top[i].second).key("count").uint_value(top[i].first).end_object();
+    j.end_array().key("unknown_status").uint_value(logs.status[500]).key("logged_latency_us").begin_object().key("samples").uint_value(logs.latency_count).key("mean");
+    if(logs.latency_count)j.double_value(static_cast<double>(logs.latency_sum_us)/static_cast<double>(logs.latency_count));else j.null_value();
+    j.key("max").uint_value(logs.latency_max_us).end_object();latency_json(j,"ipc_latency_us",r.consumer.latency);
+    j.key("elapsed_ns").uint_value(r.elapsed_ns).key("throughput_lines_per_s").double_value(static_cast<double>(logs.lines)*1e9/static_cast<double>(r.elapsed_ns))
+        .key("deadline_misses").uint_value(r.consumer.deadline_misses).key("batches").uint_value(r.batches)
+        .key("controller").begin_object().key("decisions").uint_value(r.decisions).key("timer_overshoot_us").uint_value(r.timer_overshoot_us)
+        .key("feedback_us_total").double_value(static_cast<double>(r.feedback_ns)/1000).key("overhead_us_total").double_value(static_cast<double>(r.controller_ns)/1000)
+        .key("deadline_guard_flushes").uint_value(r.deadline_guard_flushes).key("final_batch").uint_value(r.final_batch).key("final_wait_us").uint_value(r.final_wait_us).end_object();
+    j.key("file_io");if(r.file){const auto& f=*r.file;j.begin_object().key("configured_depth").uint_value(source.file_depth).key("bytes").uint_value(f.bytes).key("groups").uint_value(f.groups)
+        .key("read_operations").uint_value(f.read_operations).key("largest_group").uint_value(f.largest_group).key("backend_end").string_value(f.ring_active?"ioring":"iocp")
+        .key("ring_submit_calls").uint_value(f.ring_submit_calls).key("ring_reads_submitted").uint_value(f.ring_reads_submitted).key("ring_completions").uint_value(f.ring_completions)
+        .key("ring_emulation").bool_value(f.ring_user_mode_emulation).key("iocp_completions").uint_value(f.iocp.completions).key("fallback_count").uint_value(f.fallback_count).key("fallback_reason").string_value(f.fallback_reason).end_object();}else j.null_value();
+    j.key("app_buffer_peak_bytes").uint_value((std::max)(r.producer.buffer_peak,r.consumer.process.buffer_peak)).key("nt_syscalls").string_value("unavailable");
     build_json(j);j.end_object();return j.str();
 }
 std::string bench_error_json(const BenchConfig& c,const core::Error& e) {

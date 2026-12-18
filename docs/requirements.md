@@ -206,3 +206,6 @@ FR-20/21/22 implemented and pending corresponding native transport tests. FR-13/
 ### M10–M10B verification update (17 December 2026)
 
 M09 author CTest: 151/151 passed. M10/M10B FR-40–46 implementation awaiting native verification; pipe/TCP IOCP and independent disk-read groups, cancellation/drain, depth 1–16 between file groups, READ-only I/O Ring grouped submission with safe fallback. File stage is directly tested but M11 application integration pending. The ring test accepts a clearly reported fallback, so inspect actual backend before marking ring execution PASS. Unsafe/ambiguous retirement fails closed; no claim that arbitrary I/O driver hangs are recoverable. ETW/kernel counts remain unavailable. See development status §17.
+
+
+M10/M10B native checkpoint (author log `Pasted text(9).txt`): 164/164 tests passed (18.41 s); actual ring backend produced 20 reads, 5 submissions, 20 completions, no IOCP completion or fallback. FR-70 selected I/O counters remain scoped; no measured NT syscall claim. M11 FR-75 log processing and M12 FR-32/33/36 adaptive batching and calibrated guard are now implemented and await native verification (178 expected cases). Interval feedback uses a synchronous boundary barrier and thus has measurable overhead; real comparative evaluation and M13+ remain pending.

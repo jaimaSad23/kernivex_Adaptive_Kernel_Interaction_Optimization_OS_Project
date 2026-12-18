@@ -279,3 +279,18 @@ M09 native verification succeeded after the `platform.hpp` before `psapi.h` corr
 | cli_bench_m10_pipe_iocp, cli_bench_m10_socket_iocp, cli_bench_m10_shm_rejects_iocp | Live CLI, success JSON, infeasible configuration rejection |
 
 Run `ctest --test-dir build --output-on-failure`; record ring test details with `ctest --test-dir build -R m10b_ring_group_or_fallback -V`. All new C++ cases timeout 120 seconds, CLI cases use existing bounded CLI harness. Native gate pending. No kernel transitions measured.
+
+
+## M11–M12 verification gate (expected 178 CTest cases)
+
+Author M10B local gate: 164/164 passed, 18.41 s, native ring 20 reads/5 submissions/20 completions/0 fallback after SDK fix. Next:
+
+```powershell
+cmake -S . -B build-m09 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-m09 --parallel 2
+.\build-m09\kernivex_bench.exe --version # 0.12.0 M12 required
+ctest --test-dir build-m09 --output-on-failure --no-tests=error
+ctest --test-dir build-m09 -R 'm11_file_order_ring_and_iocp|m12_timer_calibration' -V
+```
+
+New C++ tests: parser and summary wire, all line splits including max size and invalid oversized record, generated records across all three transports, file order and exact bytes on IOCP and preferred ring, empty/oversized input rejection, controller AIMD and guard, interval feedback wire and offer flags, actual consumer P99 feedback under deliberately impossible deadline (expected measured misses, not guaranteed deadlines), DRAB demo integration and native calibration. New CLI tests: actual demo JSON, conflicting source, invalid file-depth option, DRAB benchmark JSON. The no-argument demo test now checks the real default 200000 lines; future mode tests use `camo` instead of implemented modes. All old test names retained. No performance threshold asserts based on unverified speed. Portable four-test subset passed; native tests pending. Record file backend/end, fallback and actual timer margin. If ring fallback occurs, report it rather than claim ring run; M10B's previous native ring evidence remains separate.

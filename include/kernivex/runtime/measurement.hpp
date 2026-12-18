@@ -13,6 +13,7 @@ struct MeasurementConfig {
     std::uint64_t consumer_delay_us=0;
     std::uint64_t timeout_s=120;
     bool iocp=false;
+    bool log_records=false, variable_count=false, interval_feedback=false;
     bool operator==(const MeasurementConfig&) const = default;
 };
 struct MeasurementReport {
@@ -23,6 +24,16 @@ struct MeasurementReport {
     bool operator==(const MeasurementReport&) const = default;
 };
 using MeasuredOffer=std::array<std::uint8_t,60>;
+struct IntervalReport {
+    std::uint64_t total=0, count=0, p99_ns=0;
+    bool operator==(const IntervalReport&) const = default;
+};
+using IntervalFeedback=std::array<std::uint8_t,32>;
+IntervalFeedback encode_interval(IntervalReport report) noexcept;
+core::Result<IntervalReport> decode_interval(std::span<const std::uint8_t> bytes);
+// Ten 1 ms waitable-timer and condition-variable timeouts; maximum observed
+// overshoot (rounded up), not a worst-case guarantee.
+core::Result<std::uint64_t> calibrate_timer_overshoot(process::Deadline deadline);
 using MeasuredFeedback=std::array<std::uint8_t,232>;
 core::Result<MeasuredOffer> encode_measured_offer(transport::Offer offer, MeasurementConfig config);
 core::Result<MeasurementConfig> decode_measured_config(std::span<const std::uint8_t> bytes);

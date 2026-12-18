@@ -75,6 +75,10 @@ This is an AIMD (additive-increase / multiplicative-decrease) controller. Adapti
 
 **Properties to test:** b and w stay in range (T-UNIT-22); a latency violation halves b within one interval; with zero load no intentional wait accumulates.
 
+### 2.1 M12 implementation note (native gate pending)
+
+`optimization::Drab` uses the above AIMD rule with b=1/w=0 initial state, configurable caps, EWMA flush estimate (initial 100 µs, alpha 1/8), observed enqueue-attempt rate and queue growth. It caps the oldest-frame collection time by deadline minus flush estimate, measured overshoot and guard. Ten waitable-timer and ten condition-variable 1 ms waits are measured at startup; the largest observed overshoot is used rather than a constant. CV waits are bounded and rechecked; no promise of sub-ms scheduling. At sender batch boundaries after >=50 ms, a negotiated `SAMPLE_MARK` causes the consumer to report exact preceding interval sample count and histogram P99 over control. The sender validates the boundary and uses only that closed interval. Because this is a synchronous barrier, interval wall time can exceed 50 ms, and the wait itself affects latency and CPU; feedback elapsed and computation overhead are separately reported. Idle intervals with no completed batch clear wait without inventing P99. Final short tail may have no controller decision. Controller improvements are hypotheses pending experiments. Future migration must maintain this sampling contract independently of epoch drain markers.
+
 ## 3. CAMO — Cost-Aware Migration Optimization
 
 CAMO answers only one question: *should we switch transport from t to t′ now?*

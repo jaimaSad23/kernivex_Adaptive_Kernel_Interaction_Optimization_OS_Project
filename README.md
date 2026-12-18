@@ -11,7 +11,8 @@ CSE323 Operating Systems project · native Windows · C++20 · MSVC · CMake/Nin
 > - **M04 locally verified (0.4.0):** 118/118 tests passed, all 20 new cases repeated three times. Secure sessions, process creation, independent control pipe, handshake and bounded cooperative shutdown. Git checkpoint not confirmed.
 > - **M05–M07 locally verified (0.7.0):** 133/133 full CTest tests passed on Windows, 15/15 transport cases, including three 100,000-message cross-process integrity tests. Git checkpoint not confirmed.
 > - **M08–M09 locally verified (0.9.0):** 151/151 tests passed on Windows after correcting the platform-header include order; paced workloads, measured benchmark results, static/fixed/queue-adaptive batching, four SHM notification policies.
-> - **M10–M10B implemented (0.10.0), awaiting native verification:** real IOCP pipe/TCP data transfers, a bounded independent file-read stage, optional runtime-loaded I/O Ring READ submission batching and IOCP fallback. Expected 164 CTest cases. M11 integrates the reader into the log-processing demonstration. DRAB, migration and prediction remain planned.
+> - **M10–M10B locally verified (0.10.0):** 164/164 tests passed after the SDK compatibility fix. The verbose native I/O Ring test reported 20 reads, 5 submissions, 20 completions, zero IOCP completions and zero fallback. Real IOCP pipe/TCP and adaptive independent file reads are operational in the tested cases. No ETW syscall measurements yet.
+> - **M11–M12 implemented (0.12.0), awaiting Windows verification:** real/generated log-processing demonstration, DRAB adaptive batching, startup timer calibration and measured interval feedback. Expected 178 CTest cases. Migration, CAMO, predictive JACO-X, experiment scripts and dashboard remain planned.
 
 ---
 
@@ -45,7 +46,7 @@ docs/                          specification and guides (M00)
   windows_api_reference.md     Windows APIs used and planned (M02)
 include/kernivex/              public C++ headers (planned)
 src/                           library implementation (planned)
-apps/demo/                     log-processing demo -> build/kernivex_demo.exe (planned)
+apps/demo/                     log-processing demo -> build/kernivex_demo.exe (M11, native gate pending)
 apps/bench/                    benchmark tool      -> build/kernivex_bench.exe (CLI exists)
 apps/consumer/                 internal child      -> build/kernivex_consumer.exe (M04)
 tests/                         unit and integration tests run by CTest (planned)
@@ -57,7 +58,7 @@ results/curated/               small curated evidence that IS committed (planned
 
 ## 4. Build and run commands
 
-The build, capability and M08–M09 benchmark tests are verified locally through M09. The M10/M10B implementation awaits native verification. The demo, Python tools and dashboard remain planned.
+The build and runtime are locally verified through M10B. M11/M12 await native verification. Python experiment tools and dashboard remain planned.
 
 ```powershell
 # In a 64-bit (x64) Visual Studio Developer PowerShell, from the repository root
@@ -82,10 +83,18 @@ ctest --test-dir build -L benchmark --output-on-failure
 .\build\kernivex_bench.exe --mode fixed --transport socket --workload bursty --batch 16 --messages 10000 --json
 .\build\kernivex_bench.exe --mode queue-adaptive --transport shm --notify grouped --messages 10000 --json
 
-# M10–M10B (native verification pending):
+# M10–M10B:
 .\build\kernivex_bench.exe --mode fixed --transport pipe --exec iocp --batch 16 --messages 10000 --json
 .\build\kernivex_bench.exe --mode fixed --transport socket --exec iocp --batch 16 --messages 10000 --json
 ctest --test-dir build -R m10b_ring_group_or_fallback -V
+
+# M11–M12 (native verification pending):
+.\build\kernivex_demo.exe --generate-lines 20000 --mode fixed --transport pipe --exec iocp --batch 16 --json
+# For an existing UTF-8/ASCII log file in the documented format:
+.\build\kernivex_demo.exe --input logs.txt --mode drab --transport shm --file-backend ioring --queue-depth 8 --json
+.\build\kernivex_bench.exe --mode drab --transport shm --messages 10000 --workload bursty --deadline-us 5000 --json
+ctest --test-dir build -R m11_file_order_ring_and_iocp -V
+ctest --test-dir build -R m12_timer_calibration -V
 
 # Planned (not implemented yet):
 python scripts\run_benchmarks.py --profile smoke --repeats 1

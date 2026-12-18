@@ -1,9 +1,9 @@
 # =============================================================================
-# KERNIVEX - root build file (Milestones M01-M10B)
+# KERNIVEX - root build file (Milestones M01-M12)
 #
 # Builds (into the build folder itself, e.g. build\):
 #   kernivex_bench.exe  - benchmark tool (--help, --version, --probe-capabilities)
-#   kernivex_demo.exe   - log-processing demo (--help, --version only until M11)
+#   kernivex_demo.exe   - log-processing demo (real file/generated log processing)
 #   kernivex_tests.exe  - test program driven by CTest
 #   capability_probe.exe - the standalone probe from probes/ (locally verified on
 #                          16 Dec 2026), built here too and run as a CTest test
@@ -18,11 +18,11 @@
 cmake_minimum_required(VERSION 3.25...4.5)
 
 project(kernivex
-    VERSION 0.10.0
+    VERSION 0.12.0
     DESCRIPTION "Predictive and uncertainty-aware joint optimization runtime for adaptive I/O batching and dynamic IPC on Windows"
     LANGUAGES CXX)
 
-set(KERNIVEX_MILESTONE "M10B")
+set(KERNIVEX_MILESTONE "M12")
 
 # -----------------------------------------------------------------------------
 # 1. Platform, compiler, generator and architecture guards
@@ -159,6 +159,8 @@ add_library(kernivex STATIC
     src/runtime/data_session.cpp
     src/runtime/measurement.cpp
     src/runtime/benchmark.cpp
+    src/runtime/log_records.cpp
+    src/optimization/drab.cpp
     src/workload/generator.cpp
     src/telemetry/histogram.cpp
     src/telemetry/process_stats.cpp
@@ -195,6 +197,7 @@ target_link_libraries(kernivex_demo PRIVATE kernivex)
 add_executable(kernivex_consumer apps/consumer/main.cpp)
 target_link_libraries(kernivex_consumer PRIVATE kernivex)
 add_dependencies(kernivex_bench kernivex_consumer)
+add_dependencies(kernivex_demo kernivex_consumer)
 
 # -----------------------------------------------------------------------------
 # 7. Standalone capability probe (probes/ is also buildable on its own:

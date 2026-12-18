@@ -1,4 +1,5 @@
 #include "kernivex/runtime/data_session.hpp"
+#include "kernivex/runtime/log_records.hpp"
 #include "kernivex/protocol/crc32.hpp"
 #include <limits>
 #include <algorithm>
@@ -132,7 +133,8 @@ core::Result<void> consume_session(process::ConsumerSession& session, const memo
     if (!step) return step.error();
     Digest digest;
     protocol::DataOrder order;
-    telemetry::Histogram hist;
+    telemetry::Histogram hist,interval;
+    LogSummary logs;
     telemetry::ProcessMeter meter;
     MeasurementReport report;
     const auto baseline=data.value()->stats();
@@ -145,6 +147,14 @@ core::Result<void> consume_session(process::ConsumerSession& session, const memo
             if (!f.payload.empty() || f.fields.sequence != order.last() || digest.count != order.last())
                 return invalid("EOS boundary mismatch");
             break;
+        }
+        if (f.fields.type == Type::sample_mark) {
+            const auto sample=interval.summary();
+            if(!measured||!measured->interval_feedback||!f.payload.empty()||f.fields.enqueue_qpc||f.fields.sequence!=order.last()||!sample.count)
+                return invalid("unexpected interval sample marker");
+            const auto bytes=encode_interval({digest.count,sample.count,sample.p99});
+            step=session.control()->send(Type::feedback,initial_epoch,bytes,d);if(!step)return step.error();
+            interval=telemetry::Histogram{};continue;
         }
         if (f.fields.type != Type::data) return invalid("unexpected data-plane type before EOS");
         step = order.accept(f.fields, initial_epoch);
@@ -159,22 +169,28 @@ core::Result<void> consume_session(process::ConsumerSession& session, const memo
                 if(!target) return target.error();
                 step=wait_until_qpc(target.value(),d); if(!step) return step.error();
             }
+            if(measured->log_records)logs.add(f.payload);
             const auto ticks=core::elapsed_ticks(static_cast<core::QpcTicks>(f.fields.enqueue_qpc),core::QpcClock::now());
             if(!ticks||*ticks<0) return invalid("negative or invalid cross-process latency");
             const auto ns=core::ticks_to_nanoseconds(*ticks);
             if(!ns||!hist.add(static_cast<std::uint64_t>(*ns))) return invalid("latency outside histogram range");
+            if(measured->interval_feedback&&!interval.add(static_cast<std::uint64_t>(*ns)))return invalid("interval latency outside histogram range");
             if(measured->deadline_us&&static_cast<std::uint64_t>(*ns)>measured->deadline_us*1000) ++report.deadline_misses;
             report.payload_bytes+=f.payload.size();
             if(digest.count%1024==0) { step=meter.sample(budget); if(!step) return step.error(); }
         }
     }
     if(measured) {
-        if(digest.count!=measured->messages) return invalid("measured EOS before expected count");
+        if(!digest.count||(!measured->variable_count&&digest.count!=measured->messages)) return invalid("measured EOS before expected count");
         step=meter.sample(budget); if(!step) return step.error();
         report.count=digest.count;report.checksum=digest.checksum;report.latency=hist.summary();
         report.process=meter.stats();report.counters=counter_delta(data.value()->stats(),baseline);
         const auto feedback=encode_measurement(report);
         step=session.control()->send(Type::feedback,initial_epoch,feedback,d);
+        if(!step)return step.error();
+        if(measured->log_records) {
+            const auto summary=encode_log_summary(logs);step=session.control()->send(Type::feedback,initial_epoch,summary,d);
+        }
     } else {
         const auto feedback=encode_feedback(digest);
         step=session.control()->send(Type::feedback,initial_epoch,feedback,d);

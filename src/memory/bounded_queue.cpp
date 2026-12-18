@@ -38,6 +38,7 @@ Flow BoundedQueue::pop(BufferLease& out, std::optional<Deadline> until) {
     writable_.notify_one();
     return Flow::ok;
 }
+std::size_t BoundedQueue::size() const { std::lock_guard guard(lock_); return count_; }
 void BoundedQueue::close() noexcept {
     {
         std::lock_guard guard(lock_);

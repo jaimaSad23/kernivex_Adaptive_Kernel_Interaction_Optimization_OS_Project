@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <limits>
 #include <thread>
+#include <condition_variable>
+#include <mutex>
 namespace kernivex::runtime {
 namespace {
 using transport::Stats;
@@ -21,7 +23,7 @@ std::uint64_t get(std::span<const std::uint8_t> b,std::size_t& offset) noexcept 
 }
 core::Error invalid(const char* msg) { return core::Error::kernivex("measurement",msg,exit_code::kIntegrityFailure); }
 bool valid(MeasurementConfig c) {
-    return c.messages>=1&&c.messages<=10000000&&c.deadline_us<=10000000&&c.consumer_delay_us<=100000&&c.timeout_s>=1&&c.timeout_s<=3600;
+    return c.messages>=1&&c.messages<=10000000&&c.deadline_us<=10000000&&c.consumer_delay_us<=100000&&c.timeout_s>=1&&c.timeout_s<=3600&&(!c.variable_count||c.log_records)&&(!c.log_records||c.messages<=5000000);
 }
 static_assert(MeasuredOffer{}.size()==12+6*8);
 static_assert(MeasuredFeedback{}.size()==(1+4+latency_fields.size()+process_fields.size()+counter_fields.size())*8);
@@ -30,16 +32,21 @@ core::Result<MeasuredOffer> encode_measured_offer(transport::Offer o,Measurement
     if(!valid(c)||(c.iocp&&o.kind==transport::Kind::shm)) return invalid("invalid measurement settings");
     auto base=transport::encode_offer(o); if(!base) return base.error();
     MeasuredOffer b{}; std::copy(base.value().begin(),base.value().end(),b.begin());
-    std::size_t i=12; put(b,i,2);put(b,i,c.messages);put(b,i,c.deadline_us);put(b,i,c.consumer_delay_us);put(b,i,c.timeout_s);put(b,i,c.iocp?1:0);
+    std::size_t i=12;
+    const std::uint64_t flags=(c.iocp?1u:0u)|(c.log_records?2u:0u)|(c.variable_count?4u:0u)|(c.interval_feedback?8u:0u);
+    put(b,i,flags>1?3:2);put(b,i,c.messages);put(b,i,c.deadline_us);put(b,i,c.consumer_delay_us);put(b,i,c.timeout_s);put(b,i,flags);
     return b;
 }
 core::Result<MeasurementConfig> decode_measured_config(std::span<const std::uint8_t> b) {
     if(b.size()!=52&&b.size()!=MeasuredOffer{}.size()) return invalid("wrong measured offer size");
     auto o=transport::decode_offer(b.first(12)); if(!o) return o.error();
     std::size_t i=12; const auto version=get(b,i);
-    if((b.size()==52&&version!=1)||(b.size()==60&&version!=2)) return invalid("unknown measurement version");
+    if((b.size()==52&&version!=1)||(b.size()==60&&version!=2&&version!=3)) return invalid("unknown measurement version");
     MeasurementConfig c{get(b,i),get(b,i),get(b,i),get(b,i)};
-    if(version==2) {const auto exec=get(b,i);if(exec>1) return invalid("invalid execution mode");c.iocp=exec==1;}
+    if(version>=2) {
+        const auto flags=get(b,i);if(flags>(version==2?1u:15u)) return invalid("invalid measurement flags");
+        c.iocp=(flags&1)!=0;c.log_records=(flags&2)!=0;c.variable_count=(flags&4)!=0;c.interval_feedback=(flags&8)!=0;
+    }
     if(!valid(c)||(c.iocp&&o.value().kind==transport::Kind::shm)) return invalid("invalid measured offer fields");
     return c;
 }
@@ -65,6 +72,43 @@ core::Result<MeasurementReport> decode_measurement(std::span<const std::uint8_t>
        r.process.buffer_peak>memory::Budget::default_limit)
         return invalid("invalid feedback counters or latency ordering");
     return r;
+}
+IntervalFeedback encode_interval(IntervalReport r) noexcept {
+    IntervalFeedback out{};std::size_t i=0;put(out,i,1);put(out,i,r.total);put(out,i,r.count);put(out,i,r.p99_ns);return out;
+}
+core::Result<IntervalReport> decode_interval(std::span<const std::uint8_t> b) {
+    if(b.size()!=IntervalFeedback{}.size())return invalid("wrong interval feedback size");
+    std::size_t i=0;if(get(b,i)!=1)return invalid("wrong interval feedback version");
+    IntervalReport r{get(b,i),get(b,i),get(b,i)};
+    if(!r.count||r.count>r.total||r.total>10000000||r.p99_ns>3600000000000ull)return invalid("invalid interval counters");
+    return r;
+}
+core::Result<std::uint64_t> calibrate_timer_overshoot(process::Deadline d) {
+    core::UniqueHandle timer(::CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS));
+    if(!timer)timer.reset(::CreateWaitableTimerExW(nullptr,nullptr,0,TIMER_ALL_ACCESS));
+    if(!timer)return core::Error::last_win32("DRAB timer creation");
+    std::mutex m;std::condition_variable cv;std::unique_lock lock(m);std::uint64_t worst=0;
+    auto sample=[&](core::QpcTicks start)->core::Result<void>{
+        auto ticks=core::elapsed_ticks(start,core::QpcClock::now());
+        auto ns=ticks?core::ticks_to_nanoseconds(*ticks):std::nullopt;
+        if(!ns||*ns<0)return invalid("invalid timer calibration sample");
+        const auto us=(static_cast<std::uint64_t>(*ns)+999)/1000;
+        if(us>1000)worst=(std::max)(worst,us-1000);
+        return {};
+    };
+    for(int i=0;i<10;++i){
+        if(process::remaining_ms(d)<2)return core::Error::kernivex("DRAB calibration","deadline exceeded",exit_code::kTimeout);
+        LARGE_INTEGER due{};due.QuadPart=-10000;auto start=core::QpcClock::now();
+        if(!::SetWaitableTimer(timer.get(),&due,0,nullptr,nullptr,FALSE))return core::Error::last_win32("SetWaitableTimer");
+        auto wait=::WaitForSingleObject(timer.get(),(std::min)(process::remaining_ms(d),DWORD{1000}));
+        if(wait==WAIT_FAILED)return core::Error::last_win32("DRAB timer wait");
+        if(wait!=WAIT_OBJECT_0)return core::Error::kernivex("DRAB calibration","timer wait timed out",exit_code::kTimeout);
+        auto r=sample(start);if(!r)return r.error();
+        if(process::remaining_ms(d)<2)return core::Error::kernivex("DRAB calibration","deadline exceeded",exit_code::kTimeout);
+        start=core::QpcClock::now();cv.wait_until(lock,std::chrono::steady_clock::now()+std::chrono::milliseconds(1),[]{return false;});
+        r=sample(start);if(!r)return r.error();
+    }
+    return worst;
 }
 transport::Stats counter_delta(transport::Stats a,transport::Stats b) noexcept {
     for(auto f:counter_fields) a.*f-=b.*f; // monotonic counters, same endpoint snapshots

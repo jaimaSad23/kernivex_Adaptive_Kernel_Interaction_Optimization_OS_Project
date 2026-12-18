@@ -27,7 +27,8 @@ add_executable(kernivex_tests
     test_m04_session.cpp
     test_m05_m07_transport.cpp
     test_m08_m09_benchmark.cpp
-    test_m10_io.cpp)
+    test_m10_io.cpp
+    test_m11_m12.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
 add_dependencies(kernivex_tests kernivex_consumer)
 
@@ -261,10 +262,21 @@ foreach(test_name IN LISTS KX_M10B_TESTS)
     set_tests_properties(${test_name} PROPERTIES LABELS "m10b;integration" TIMEOUT 120)
 endforeach()
 
+set(KX_M11_TESTS m11_log_parse_and_wire m11_log_split_across_chunks m11_generated_all_transports m11_file_order_ring_and_iocp m11_reject_empty_and_oversized)
+set(KX_M12_TESTS m12_drab_aimd_and_guard m12_feedback_wire_and_flags m12_actual_feedback_and_deadline m12_drab_demo m12_timer_calibration)
+foreach(test_name IN LISTS KX_M11_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m11;integration" TIMEOUT 120)
+endforeach()
+foreach(test_name IN LISTS KX_M12_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m12;integration" TIMEOUT 120)
+endforeach()
+
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
 set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
-    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS} ${KX_M10_TESTS} ${KX_M10B_TESTS})
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS} ${KX_M10_TESTS} ${KX_M10B_TESTS} ${KX_M11_TESTS} ${KX_M12_TESTS})
 list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
 add_test(NAME unit_test_list_matches
     COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
@@ -295,12 +307,12 @@ kx_add_cli_test(cli_bench_help kernivex_bench "--help" 0
 kx_add_cli_test(cli_bench_help_short kernivex_bench "-h" 0
     STDOUT "Usage: kernivex_bench")
 kx_add_cli_test(cli_bench_version kernivex_bench "--version" 0
-    STDOUT "kernivex_bench 0\\.10\\.0 \\(milestone M10B")
+    STDOUT "kernivex_bench 0\\.12\\.0 \\(milestone M12")
 kx_add_cli_test(cli_bench_no_action kernivex_bench "" 2
     STDERR "no action given" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_unknown_option kernivex_bench "--bogus" 2
     STDERR "unknown option '--bogus'" STDOUT_EMPTY)
-kx_add_cli_test(cli_bench_planned_option kernivex_bench "--mode|drab" 2
+kx_add_cli_test(cli_bench_planned_option kernivex_bench "--mode|camo" 2
     STDERR "not implemented yet" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_value_on_flag kernivex_bench "--json=1" 2
     STDERR "does not take a value" STDOUT_EMPTY)
@@ -314,13 +326,13 @@ kx_add_cli_test(cli_bench_probe_json kernivex_bench "--probe-capabilities|--json
 kx_add_cli_test(cli_demo_help kernivex_demo "--help" 0
     STDOUT "Usage: kernivex_demo")
 kx_add_cli_test(cli_demo_version kernivex_demo "--version" 0
-    STDOUT "kernivex_demo 0\\.10\\.0 \\(milestone M10B")
-kx_add_cli_test(cli_demo_no_action kernivex_demo "" 2
-    STDERR "not implemented in M01" STDOUT_EMPTY)
+    STDOUT "kernivex_demo 0\\.12\\.0 \\(milestone M12")
+kx_add_cli_test(cli_demo_no_action kernivex_demo "" 0
+    STDOUT "200000 lines")
 kx_add_cli_test(cli_demo_unknown_option kernivex_demo "--bogus" 2
     STDERR "unknown option '--bogus'" STDOUT_EMPTY)
-kx_add_cli_test(cli_demo_planned_option kernivex_demo "--input|logs.txt" 2
-    STDERR "planned for milestone M11" STDOUT_EMPTY)
+kx_add_cli_test(cli_demo_planned_option kernivex_demo "--mode|camo" 2
+    STDERR "not implemented yet" STDOUT_EMPTY)
 
 # M02: duplicate options are rejected (documented CLI policy).
 kx_add_cli_test(cli_bench_duplicate_option kernivex_bench "--help|--help" 2
@@ -344,3 +356,11 @@ kx_add_cli_test(cli_bench_m10_pipe_iocp kernivex_bench "--mode|fixed|--transport
 kx_add_cli_test(cli_bench_m10_socket_iocp kernivex_bench "--mode|fixed|--transport|socket|--exec|iocp|--messages|128|--json" 0 JSON benchmark)
 kx_add_cli_test(cli_bench_m10_shm_rejects_iocp kernivex_bench "--transport|shm|--exec|iocp" 2 STDERR "only valid for pipe/socket" STDOUT_EMPTY)
 set_tests_properties(cli_bench_m10_pipe_iocp cli_bench_m10_socket_iocp cli_bench_m10_shm_rejects_iocp PROPERTIES LABELS "cli;m10;benchmark")
+
+# M11/M12 command-line contract, including actual demo JSON and DRAB.
+kx_add_cli_test(cli_demo_m11_json kernivex_demo "--generate-lines|128|--mode|fixed|--batch|16|--transport|shm|--json" 0 JSON demo)
+kx_add_cli_test(cli_demo_m11_conflicting_source kernivex_demo "--generate-lines|128|--input|logs.txt" 2 STDOUT_EMPTY)
+kx_add_cli_test(cli_demo_m11_invalid_file_depth kernivex_demo "--generate-lines|128|--queue-depth|4" 2 STDERR "require --input" STDOUT_EMPTY)
+kx_add_cli_test(cli_bench_m12_drab kernivex_bench "--mode|drab|--transport|pipe|--messages|128|--json" 0 JSON benchmark)
+set_tests_properties(cli_demo_m11_json cli_demo_m11_conflicting_source cli_demo_m11_invalid_file_depth PROPERTIES LABELS "cli;m11")
+set_tests_properties(cli_bench_m12_drab PROPERTIES LABELS "cli;m12;benchmark")

@@ -157,6 +157,8 @@ Additional documented options (allowed by MASTER_SPEC; planned):
 
 Exactly one of `--input` or `--generate-lines` may be given (if neither, `--generate-lines 200000`). The demo prints a summary (line counts by severity, top status codes, bytes processed, completeness checksum, latency summary).
 
+M11 implementation choice: LF/CRLF record boundaries preserved; final unterminated record accepted. Empty files, more than 5,000,000 records and any record longer than the frame payload cap (16,344 bytes including line ending) are rejected. Recognized format `INFO status=200 latency_us=42 request=1`; unknown fields are counted rather than silently dropped. File-only `--file-backend iocp|ioring` (default prefer ring with safe IOCP fallback), `--queue-depth 1..16` (adaptive read-depth cap, default 8); ordered IPC depth stays 1. Demo accepts the existing `--batch`, `--max-wait-us`, `--deadline-us`, `--notify` controls, and M12 mode `drab`. These are implemented, not yet native-verified at this checkpoint.
+
 ### 6.3 Python tools
 
 | Command | Meaning |
