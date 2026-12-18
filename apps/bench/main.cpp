@@ -21,16 +21,16 @@ using kernivex::core::OptionKind;
 constexpr std::array kSupported{
     OptionSpec{"--help","-h"},OptionSpec{"--version",""},OptionSpec{"--probe-capabilities",""},
     OptionSpec{"--json",""},OptionSpec{"--verbose",""},
-    OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
+    OptionSpec{"--weight","",OptionKind::String},OptionSpec{"--ablation","",OptionKind::String},OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
     OptionSpec{"--workload","",OptionKind::String},OptionSpec{"--exec","",OptionKind::String},
-    OptionSpec{"--notify","",OptionKind::String},
+    OptionSpec{"--notify","",OptionKind::String},OptionSpec{"--calibration","",OptionKind::String},
     OptionSpec{"--messages","",OptionKind::Integer,1,10000000},OptionSpec{"--size","",OptionKind::Integer,1,16344},
     OptionSpec{"--batch","",OptionKind::Integer,1,128},OptionSpec{"--seed","",OptionKind::Integer,0,(std::numeric_limits<std::int64_t>::max)()},
     OptionSpec{"--deadline-us","",OptionKind::Integer,0,10000000},OptionSpec{"--max-wait-us","",OptionKind::Integer,0,100000},
     OptionSpec{"--queue-depth","",OptionKind::Integer,1,16},OptionSpec{"--consumer-delay-us","",OptionKind::Integer,0,100000},
     OptionSpec{"--timeout-s","",OptionKind::Integer,1,3600}
 };
-constexpr std::array<kernivex::core::PlannedOption,1> kPlanned{{{"--calibration","M15"}}};
+
 
 void print_usage() {
     std::printf(
@@ -42,13 +42,13 @@ void print_usage() {
         "  --json                      Emit one JSON document\n"
         "  --verbose                   Diagnostics on stderr\n"
         "\nBenchmark options (at least one required):\n"
-        "  --mode static|fixed|queue-adaptive|drab (default static)\n"
+        "  --mode static|fixed|queue-adaptive|drab|threshold-migration|camo|independent|jaco|predictive|jaco-x (default static)\n"
         "  --transport pipe|socket|shm (default pipe)\n"
         "  --workload steady|bursty|mixed|alternating|deadline|slow-consumer\n"
         "  --messages N                1..10000000, default 100000\n"
         "  --size N                    1..16344, default 256\n"
-        "  --batch N                   1..128; static=1, fixed default 16, queue-adaptive/DRAB cap default 128\n"
-        "  --max-wait-us N             0..100000, fixed default 500; DRAB cap default 2000; others 0\n"
+        "  --batch N                   1..128; static=1, fixed/threshold/CAMO default 16, queue-adaptive/DRAB cap default 128\n"
+        "  --max-wait-us N             0..100000, fixed/threshold/CAMO default 500; DRAB cap default 2000; others 0\n"
         "  --seed N                    0..2^63-1, default 1\n"
         "  --deadline-us N             0..10000000, default 1000; 0 disables misses\n"
         "  --consumer-delay-us N       0..100000, slow-consumer default 50; otherwise 0\n"
@@ -56,8 +56,8 @@ void print_usage() {
         "  --exec sync|iocp            IOCP for pipe/socket\n"
         "  --queue-depth 1             Ordered stream; independent reads use 1..16\n"
         "  --timeout-s N               1..3600, default 120\n"
-        "\nPlanned: threshold-migration, camo, independent, jaco, predictive, jaco-x,\n"
-        "         --calibration. Not implemented yet.\n"
+        "  --calibration PATH          Measured calibration JSON for CAMO and M16 modes\n"
+        "  --weight TERM-half|TERM-double (JACO-X sensitivity study)\n  --ablation none|no-notify|no-uncertainty (JACO-X)\n"
         "Exit codes: 0 success, 1 runtime error, 2 usage error, 3 integrity failure,\n"
         "            4 timeout, 5 capability unsupported, 6 migration ambiguous.\n"
         "JSON stdout is separate from diagnostic stderr.\n",
@@ -87,7 +87,7 @@ int wmain(int argc, wchar_t* argv[]) {
 
     const std::vector<std::string> arguments = kernivex::core::utf8_arguments(argc, argv);
     const kernivex::core::CliParseResult parsed =
-        kernivex::core::parse_command_line(arguments, kSupported, kPlanned);
+        kernivex::core::parse_command_line(arguments, kSupported, {});
     if (!parsed.ok()) {
         return usage_error(parsed.message);
     }

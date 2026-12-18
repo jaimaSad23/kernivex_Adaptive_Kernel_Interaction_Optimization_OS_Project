@@ -1,0 +1,9 @@
+treatment,baseline,workload,size,n,median_p99_delta_us,ci95_low,ci95_high
+jaco,independent,bursty,256,1,4546.799000000001,,
+predictive,jaco,bursty,256,1,-3730.9540000000006,,
+jaco-x,predictive,bursty,256,1,-1420.0339999999997,,
+jaco-x,fixed-calibrated,bursty,256,1,1370.0160000000005,,
+jaco,independent,steady,256,1,-180.64000000000004,,
+predictive,jaco,steady,256,1,630.548,,
+jaco-x,predictive,steady,256,1,-213.17300000000012,,
+jaco-x,fixed-calibrated,steady,256,1,588.141,,

@@ -15,8 +15,8 @@ using core::OptionSpec;using core::OptionKind;
 constexpr std::array options{
     OptionSpec{"--help","-h"},OptionSpec{"--version",""},OptionSpec{"--json",""},
     OptionSpec{"--input","",OptionKind::String},OptionSpec{"--generate-lines","",OptionKind::Integer,1,5000000},
-    OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
-    OptionSpec{"--exec","",OptionKind::String},OptionSpec{"--notify","",OptionKind::String},
+    OptionSpec{"--weight","",OptionKind::String},OptionSpec{"--ablation","",OptionKind::String},OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
+    OptionSpec{"--exec","",OptionKind::String},OptionSpec{"--notify","",OptionKind::String},OptionSpec{"--calibration","",OptionKind::String},
     OptionSpec{"--file-backend","",OptionKind::String},OptionSpec{"--queue-depth","",OptionKind::Integer,1,16},
     OptionSpec{"--seed","",OptionKind::Integer,0,(std::numeric_limits<std::int64_t>::max)()},
     OptionSpec{"--batch","",OptionKind::Integer,1,128},OptionSpec{"--max-wait-us","",OptionKind::Integer,0,100000},
@@ -27,12 +27,13 @@ int usage(const std::string& text){std::fprintf(stderr,"kernivex_demo: error: %s
 void help(){std::printf(
     "Usage: kernivex_demo [options]\nKERNIVEX %s (%s) log-processing demo\n"
     "  --input PATH | --generate-lines N (default 200000, max 5000000)\n"
-    "  --mode static|fixed|queue-adaptive|drab --transport pipe|socket|shm\n"
+    "  --mode static|fixed|queue-adaptive|drab|threshold-migration|camo|independent|jaco|predictive|jaco-x --transport pipe|socket|shm\n"
     "  --exec sync|iocp (pipe/socket only) --file-backend iocp|ioring (file input only; default ioring with safe fallback)\n"
     "  --queue-depth N (file reads only; adaptive maximum 1..16, default 8)\n"
     "  --batch N --max-wait-us N --deadline-us N --seed N --timeout-s N\n"
     "  --notify per-message|per-batch|sleep-flag|grouped (SHM only)\n"
-    "  --json --help --version\n"
+    "  --calibration PATH (measured model for CAMO and M16 modes)\n"
+    "  --weight TERM-half|TERM-double (JACO-X sensitivity study)\n  --ablation none|no-depth|no-notify|no-uncertainty (JACO-X)\n  --json --help --version\n"
     "Records are LF/CRLF-delimited bytes, including newline; final unterminated line accepted.\n"
     "Example: INFO status=200 latency_us=150 request=1\n"
     "Unknown fields are counted; empty files and lines longer than 16344 bytes are rejected.\n",

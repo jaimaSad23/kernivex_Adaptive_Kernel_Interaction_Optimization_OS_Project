@@ -234,3 +234,61 @@ if J(x*) < (1 − h)·J(x_cur) for k = 3 consecutive intervals:   # hysteresis, 
 | H | 10 intervals (500 ms) | CAMO, JACO |
 | h (hysteresis) | 5% | JACO |
 | ρ_max | 0.85 | JACO feasibility |
+
+
+### M13 threshold baseline implementation note
+
+Until M15 calibration, threshold constants are provisional 30,000/10,000
+enqueue attempts per second (strict inequalities), three consecutive intervals
+of at least 50 ms; reset streak on contrary or migration outcome. Observed
+attempt rate may be constrained by backpressure. The migration pause is
+excluded from the next observation window. Start pipe/socket -> SHM when
+high, SHM -> original when low; start SHM remains SHM. Fixed batching,
+sync data path, sleep-flag notification. Actual timing varies with scheduler
+and workload; this is a baseline, not the CAMO cost policy.
+
+
+### M14 CAMO implementation note
+
+The gate implements §3 with a provisional model until M15. A closed observation
+rate lower proxy is 0.8 times the minimum of three actual enqueue-attempt
+rates. It is deliberately conservative, not a statistically calibrated bound.
+With x=lower proxy rate/50000 capped at 2, idle=1-min(rate/20000,1),
+s=mean delivered payload bytes, b=mean delivered batch messages, provisional
+costs (us-equivalent/message) are:
+
+- pipe: 1.5 + 18/b + 0.001*s + 3*x
+- socket: 2.5 + 22/b + 0.0015*s + 4*x
+- shm: 0.8 + 4/b + 0.0005*s + 4*idle
+
+These chosen priors are only to exercise policy mechanics and are not measured
+characteristics of the machine, nor the final J objective. M15 provides
+calibrated estimates. Select the candidate maximizing net conservative benefit
+over required cost (strictly positive); same candidate/current pair must
+remain eligible for three intervals. One outstanding approval allowed.
+Migration cost seed 25000 us-equivalent per directed pair; update with EWMA
+0.25*(actual pause_us*estimated affected records + measured combined CPU_us)
++ 0.75*previous estimate after any confirmed outcome. Approximate affected
+records with queued/pending at migration start plus new enqueue attempts.
+Cooldown 2 s after a commit; rollback doubles it, capped at 16 s. Initial
+decision has no previous outcome cooldown. Fixed b/w, sync, sleep-flag remain
+constant while CAMO selects transport only. No prediction/uncertainty
+ablation claim until M15-M17. Run JSON explicitly labels provisional-m14.
+
+
+### M15 implementation note
+
+The M15 forecaster implements §4 with H=10 observation-indexed prediction
+scoring. The shift boost is max(2*q90, triggering absolute error) for H
+intervals, rather than doubling zero during an abrupt shift. JSON
+error_q90 is the effective (possibly inflated) uncertainty width. Rate
+observations are enqueue-attempt rates with finite-capacity backpressure,
+not hidden offered workload schedule. Size uses delivered payload EWMA.
+The native calibration sweep uses send wall time as a service proxy,
+nonnegative fit, and bin-specific measured metrics. M15 CAMO evaluates
+the previous effective batch and configured wait using lambda_lo for cost
+and lambda_hi for feasibility. Its service-plus-fill-plus-queue-plus-CPU
+cost is only an interim scalar; z=1, no online correction or full J
+optimization yet. Explicit measured calibration is optional for CAMO and
+invalid explicit files fail; absent file retains labeled provisional M14
+behavior. Record actual machine data before claiming validated predictions.

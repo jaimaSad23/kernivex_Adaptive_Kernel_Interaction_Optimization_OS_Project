@@ -4,7 +4,7 @@ This file is the **official record of what is verified**. A feature moves to PAS
 
 Status words: **PASS** · **FAIL** · **UNSUPPORTED** (capability absent) · **UNTESTED** · **BLOCKED** · **UNVERIFIED** (written/designed, no local evidence) · **NOT STARTED**.
 
-Last updated: 17 December 2026. M09 is the verified laptop baseline (151/151). M10–M10B are implemented and pending native Windows build and test. Git checkpoints are not asserted without author confirmation.
+Last updated: 19 December 2026. M18 is the verified laptop baseline (222/222, standard 720/720 accepted). M19 native capability check recorded an access-denied blocker. M20 dashboard awaits local verification. Git checkpoints are not asserted without author confirmation.
 
 > M01 established the build and capability probes. M02 added core utilities and the Windows API reference. M03 adds the protocol and bounded memory components. M04 adds secure session/process and control-plane infrastructure.
 
@@ -26,18 +26,18 @@ The authoritative plan is `docs/project_spec.md` §8 (eight weeks, including M10
 | M07 | Shared-memory SPSC ring + events | **LOCALLY VERIFIED — Git commit not confirmed** | §15.2 |
 | M08 | Instrumentation, workloads, static/fixed modes, JSON | **LOCALLY VERIFIED — Git commit not confirmed** | §16.1 |
 | M09 | Fixed + queue-adaptive batching, grouped notifications | **LOCALLY VERIFIED — Git commit not confirmed** | §16.1 |
-| M10 | OVERLAPPED/IOCP execution mode + cancellation | **IMPLEMENTED — UNVERIFIED on laptop** | §17 |
-| M10B | Adaptive I/O Ring **read** submission batching (file-read stage), probe + OVERLAPPED/IOCP fallback | **IMPLEMENTED — UNVERIFIED on laptop** | §17 |
-| M11 | Log-processing demo | NOT STARTED | — |
-| M12 | DRAB (uses measured timer overshoot) | NOT STARTED | — |
-| M13 | Migration protocol + threshold-migration | NOT STARTED | — |
-| M14 | CAMO | NOT STARTED | — |
-| M15 | Calibration, forecaster, uncertainty | NOT STARTED | — |
-| M16 | Independent policies, reactive and predictive JACO | NOT STARTED | — |
-| M17 | JACO-X + depth/notification ablations | NOT STARTED | — |
-| M18 | Benchmark runner + analyzer + curated results | NOT STARTED | — |
-| M19 | ETW verification (capability-dependent) | NOT STARTED | — |
-| M20 | Dashboard | NOT STARTED | — |
+| M10 | OVERLAPPED/IOCP execution mode + cancellation | **LOCALLY VERIFIED — Git commit not confirmed** | §17 |
+| M10B | Adaptive I/O Ring **read** submission batching (file-read stage), probe + OVERLAPPED/IOCP fallback | **LOCALLY VERIFIED — Git commit not confirmed** | §17 |
+| M11 | Log-processing demo | **LOCALLY VERIFIED — Git commit not confirmed** | §18.2 |
+| M12 | DRAB (uses measured timer overshoot) | **LOCALLY VERIFIED — Git commit not confirmed** | §18.2 |
+| M13 | Migration protocol + threshold-migration | **LOCALLY VERIFIED — Git commit not confirmed** | §19.2 |
+| M14 | CAMO | **LOCALLY VERIFIED — Git commit not confirmed** | §20.1 |
+| M15 | Calibration, forecaster, uncertainty | **LOCALLY VERIFIED** | §21.1 |
+| M16 | Independent policies, reactive and predictive JACO | **LOCALLY VERIFIED** | §22.1 |
+| M17 | JACO-X + depth/notification ablations | **LOCALLY VERIFIED** | §23.1 |
+| M18 | Benchmark runner + analyzer + curated results | **LOCALLY VERIFIED** | §24 |
+| M19 | ETW verification (capability-dependent) | **COMPLETE — documented capability blocker (Win32 5)** | tools/etw/README.md |
+| M20 | Dashboard | Implemented, native visual verification pending | dashboard/README.md |
 | M21 | Full evaluation, final docs, viva preparation | NOT STARTED | — |
 
 ## 2. M01 deliverables
@@ -405,3 +405,265 @@ The first build failed in `src/io/file_reader.cpp` at `IORING_E_WAIT_TIMEOUT` (u
 ### 18.1 Verification
 
 Expected **178 CTest cases = 164 retained names + 14 new (8 M11, 6 M12)**. Existing CLI tests for formerly planned `drab`/demo input now check a still-planned mode (`camo`), and no-argument demo case checks successful 200000-record default rather than the retired placeholder rejection; version regexes updated. Existing C++ test files unchanged. Native gate pending. GCC C++20 syntax-only of 10 changed/new translation units with temporary Win32 declarations, four portable tests (log parser/wire, every split boundary, controller bounds/AIMD, feedback/flags) passed with native-only functions not executed. CMake test-registration check with temporary dummy targets yielded 178 unique cases, all existing registered names retained. No real Windows I/O performed in sandbox; no native benchmark comparison. See `docs/testing.md` for verification commands.
+
+
+### 18.2 Actual M12 native checkpoint (18 Dec 2026)
+
+Author log: 0.12.0 M12 Release MSVC 19.52.37032.0 x64, SDK 10.0.26100.0;
+70/70 build steps, 178/178 CTest cases (23.19 s), both selected verbose
+tests passed (0.21 s). File order: IOCP 15 reads/5 groups; I/O Ring 15
+reads/5 groups, 5 ring submissions, no fallback. Timer/CV overshoot
+2108 us on the selected calibration test. Bursty DRAB SHM 10,000 messages:
+checksum true; no gaps, duplicates, reorders or misses at 5000 us deadline;
+34068.764 messages/s, H-binned P99 289.272 us, max 3051 us.
+Corrected manual demo command 20,000 generated logs: 927413 bytes,
+checksum and independent summary match, elapsed 59.9732 ms,
+333482.289 lines/s, IPC P99 908.271 us, 12 soft deadline misses.
+All 20,000 batches had one record, timer overshoot 3002 us, guard flushed
+all records; do not infer a batching speedup from this run. ETW unavailable.
+No Git commit hash or successful commit assumed.
+
+## 19. M13 — migration and threshold baseline (native gate pending)
+
+Implemented synchronous startup-negotiated migration on the existing bounded
+sender/control owner and authenticated control pipe. A distinct in-band
+MIGRATION_MARK rendezvous stops the receiver at a known boundary before
+the control proposal; then candidate connection, readiness, DRAIN_MARK,
+DRAINED, COMMIT/ACK, and epoch switch. Producer/consumer digest, histogram,
+logical sequence and transport-counter sums survive the change. Pending
+records remain in the pre-existing bounded queue; they receive the current
+epoch at dispatch, not at enqueue. Normal close uses committed epoch.
+Candidate setup failures or explicit precommit faults roll back with ABORT_ACK;
+if a stream/control failure prevents a proven rollback the session fails
+instead of guessing. Commit ambiguity is exit 6. See migration_protocol.md
+for implementation details and deviations from the initial sketch.
+
+Threshold policy uses observed enqueue attempts over closed intervals of
+at least 50 ms, 3 consecutive samples above 30k messages/s or below 10k/s,
+starts with configured transport and switches between it and SHM. These
+are provisional defaults for the baseline, not calibrated measurements.
+No switch when starting SHM. Uses fixed batching (default 16/500 us) and
+sync/sleep-flag, with the normal byte and queue bounds. Calibration M15,
+CAMO M14, JACO-X and ETW remain unimplemented.
+
+191 expected CTest cases (178 retained names plus 11 C++/2 CLI). Tests
+cover six ordered pairs with seeded boundaries, explicit precommit faults
+and retry, lost commit ACK on both endpoints, bounded slow consumer with
+queue backpressure, 100 committed migrations with parent handle sampling,
+threshold/negotiation/marker contract and CLI. No Windows test execution in
+the managed Linux workspace. Portable C++20 assertions of threshold,
+negotiation V4, marker channel, epoch order/shutdown and counter sums passed;
+changed translation units syntax-checked using temporary Win32 declarations,
+not real SDK headers. Results require the author's native Windows gate.
+
+
+### 19.1 Actual native M13 first gate (18 Dec 2026)
+
+Author terminal output: 74/74 build steps, 0.13.0 M13, MSVC
+19.52.37032.0 x64 Release, SDK 10.0.26100.0. 185/191 tests passed
+(26.27 s); all 178 earlier tests passed. Six M13 tests failed at the
+same consumer assertion completions == submissions: pipe->socket,
+socket->pipe, socket->SHM, SHM->socket, rollback/retry, hundred
+migrations. In each case the benchmark returned success and earlier
+count/digest/payload/latency-sample/buffer-budget checks passed.
+The later migration-count/handle assertions were not reached in the
+failed cases. Commit ACK loss, pipe<->SHM, slow consumer and
+threshold/wire/CLI checks passed.
+
+Manual 120000-message alternating threshold run starting pipe:
+status ok, checksum verified, no gaps/duplicates/reorders/deadline misses,
+5 committed migrations, 0 rollbacks, cumulative migration pause 2357.2 us,
+final SHM, throughput 22698.287 messages/s, P99 1153.249 us. This proves
+live pipe/SHM switching in that run, not a performance improvement or
+successful validation of every direction. ETW unavailable.
+
+M13 counter-contract test correction: synchronous TCP increments
+submissions before send/recv, and only increments completions on a
+successful return. WSAEWOULDBLOCK is a counted unsuccessful attempt
+followed by a readiness wait (M08 contract, no pending OVERLAPPED
+operation). Therefore exact equality is not required for mixed TCP
+epochs. The corrected test checks positive completions <= attempts,
+bounds the gap by wait_calls and read_calls+write_calls, retains exact
+equality for known pipe/SHM-only paths and prints real counters.
+No production source or counter semantics changed. All original
+integrity, migration count, rollback, stress and handle tests remain.
+Re-run M13 and all 191 tests; M13 remains pending until all pass.
+
+
+### 19.2 Actual corrected M13 native gate (18 Dec 2026)
+
+Author log Pasted text(20261218-101244).txt: corrective 4/4 build completed.
+13/13 M13 cases passed (3.78 s); 191/191 full regression passed
+(24.66 s). All six ordered transport pairs passed. Printed pauses in us
+(pipe->socket 7099.0, pipe->SHM 1833.7, socket->pipe 1860.4,
+socket->SHM 1121.8, SHM->pipe 510.2, SHM->socket 6022.7);
+one sample per pair under the test configuration, not calibrated costs.
+TCP counter gap validated with measured waits. Rollback/retry, actual
+lost commit ACK on both peers, slow consumer budget/backpressure,
+threshold/wire and CLI tests passed. Repeated migration test completed
+100 committed migrations with sampled parent handles 86 before/89 after
+(within predeclared +4 tolerance; not proof of absence of child/kernel leaks).
+All 178 earlier tests retained. Source unchanged by test correction.
+Git commit/push not confirmed. Manual 120000-message verified benchmark
+from §19.1 remains the evidence for actual threshold-driven migration.
+
+## 20. M14 — CAMO
+
+Core gate in optimization/camo.* compares additive microsecond-equivalent
+cost estimates. Directed-pair migration cost starts at a clearly labelled
+provisional 25000 us-equivalent; candidate savings are
+(cost_current-cost_candidate)*conservative_rate*0.5 seconds. Strict > 1.25
+times estimated migration cost, best positive net benefit among the three
+transport candidates, same candidate and current transport for three
+consecutive eligible decisions, session running, no outstanding approval.
+First migration may occur after warm-up/hysteresis; subsequent outcomes
+impose 2 seconds cooldown (rollbacks double to 4/8/16 seconds maximum).
+Successful commit resets cooldown. After a real successful or cleanly
+rolled-back attempt, the sender measures wall pause, both processes'
+GetProcessTimes delta, and approximates affected records by queued and
+pending records at start plus new enqueue attempts during the pause (minimum
+1). Pair-specific EWMA alpha 0.25 of pause_us*affected+cpu_us. CPU includes
+both processes' work and accounting quantization; affected is an admission
+proxy, not a measured count of every delayed message.
+
+M14 costs are provisional microsecond-equivalent priors, not actual calibrated
+latencies. Temporary lower-rate proxy is 0.8 times minimum of last three
+closed >=50 ms enqueue-attempt rates, not a fitted prediction interval.
+Mean delivered payload size and batch size from the just-completed interval
+inform provisional cost scores. No future workload schedule read. Reset
+history after migrations; preserve global digest/histogram and existing
+M13 migration mechanism. Full calibration, forecaster and uncertainty
+residuals remain M15; full J objective remains M16/M17. Sync fixed batching
+default 16/500 us and sleep-flag, same as threshold baseline.
+CAMO JSON reports policy decisions by reason, approvals and outcomes,
+last approved conservative benefit and threshold, affected estimate,
+measured CPU and last directed-pair EWMA.
+
+198 expected tests (191 retained, 5 C++ and 2 CLI new). Three portable
+C++ logic tests (strict margin, candidate hysteresis, pair EWMA, cooldown
+doubling and reset, lower-rate proxy and invalid input) passed using
+declaration-only Windows headers. Changed/new translation units syntax
+checked using GCC and those declarations. No native MSVC build/run in
+the managed workspace. Native tests include paced alternating CAMO
+benchmark and real log demo, which must preserve integrity and report
+internally consistent policy observations and outcomes. The policy can
+legitimately choose no migration if observed benefit does not justify cost.
+
+
+### 20.1 Native Windows evidence (18 December 2026)
+
+Author-supplied terminal output: MSVC 19.52.37032.0, x64 Release,
+SDK 10.0.26100.0, 32/32 build steps; M14 7/7 in 6.14 s, full 198/198
+in 30.74 s. Version 0.14.0. Manual alternating benchmark, seed 1, starting
+pipe, 120000 messages, size 256, batch 16, wait 500 us, deadline 5000 us:
+120000 delivered; checksum 5961551088345267175 verified; no gaps,
+duplicates, reorders or deadline misses. P99 1141.831 us, maximum 3530.900 us,
+elapsed 5286735700 ns, throughput 22698.316 msg/s.
+CAMO provisional policy: 104 decisions, 4 warm-up, 97 insufficient benefit,
+2 hysteresis, no invalid/cooldown holds, 1 approval/commit, 0 rollback,
+891.6 us migration pause, final SHM. Approved benefit 80809.290 vs
+required 31250 microsecond-equivalents; rate lower proxy 39609.772 msg/s.
+Affected estimate 40; measured CPU delta zero at accounting resolution;
+observed cost 35664 and pair EWMA 27666 microsecond-equivalents.
+The M13 threshold run on the same nominal setup committed 5 migrations
+(2357.2 us total pause, P99 1153.249 us, throughput 22698.287 msg/s).
+These are individual runs, not repeat-based evidence of superior performance.
+Actual NT syscalls and context switches remain unavailable. Git not confirmed.
+
+## 21. M15 — measured calibration and causal forecast (native gate pending)
+
+Introduces fixed-storage Holt level/trend smoothing (0.3/0.1),
+size EWMA 0.2, H=10 closed observations, 64 absolute H-step residuals,
+nearest-rank q90, and warm-up of 8 matured residuals. Only forecasts
+issued in the past are scored; empirical coverage counts only predictions
+that were already ready when issued. Two consecutive errors over three
+times the prior quantile trigger level/trend reset and H-interval
+uncertainty inflation; a conservative floor at the triggering error
+prevents a zero residual quantile from defeating the shift guard.
+Forecaster rate is the past enqueue-attempt count per elapsed interval
+(backpressure-constrained), mean size from delivered records. The intervals
+close at batch boundaries >=50 ms; a migration pause is excluded by the
+existing decision timestamp/reset mechanism (H is interval-count, not a
+guaranteed real-time horizon).
+
+The Python stdlib runner sweeps all three transports, sync and supported
+IOCP, four SHM notification policies, four payload bins (64/256/4096/16344)
+and two requested batches (1,16) under a fixed 500 us wait, steady workload.
+Actual QPC send_batch wall-time sum excludes control/barriers, and includes
+send-side blocking/backpressure. Nonnegative least squares fits intercept
+and payload-byte slope using observed, not requested, batch means.
+CPU includes both processes, including workload/measurement overhead;
+selected wrappers, notifications, observed P99, reference batch, measured
+throughput and application buffer peaks are retained. Seed range 1000–1999
+is enforced; raw successful runs are preserved separately. No native
+coefficients invented or included. The generated table is strict bounded
+JSON, validates build/compiler/config/processor count, and requires max-bin
+sync data for pipe/socket/SHM sleep-flag. This fingerprint is not a unique
+hardware identifier. Calibrate on the evaluation laptop and regenerate
+after relevant changes. Calibration uses the smallest measured bin >=
+observed size; no extrapolation beyond the largest covered bin.
+
+Explicit --calibration enables CAMO using lower forecast rate and high
+rate utilisation feasibility (rho < 0.85) with a heuristic service + fill +
+queue + CPU score. No migration when evidence is not ready, targets are
+infeasible or the gate is not met. Missing/invalid explicit tables fail
+before child startup. Without an explicit path, original provisional CAMO
+is retained and clearly labeled (M15 backward-compatibility decision).
+Queue factor z=1 and no online P99 correction yet; JACO normalized
+objective, per-candidate batching/depth/notification optimization and
+fitted queue correction remain future work. This is not proof that a
+predicted bound is accurate or a soft deadline is guaranteed.
+
+Expected 205 CTest cases (198 retained, 5 C++ and 2 CLI new).
+Four pure M15 tests passed in a portable GCC harness using declaration-only
+Windows headers and a minimal Error factory; runtime/app and test source
+syntax checks passed with the same declaration headers. Python fit
+self-test passed. C++ live wiring uses a synthetic table only to test
+integration; real calibration must run natively. Native MSVC build,
+205-test pass, measured sweep and calibrated CAMO output remain pending.
+
+### 21.1 M15 laptop evidence
+
+Windows x64 Release 0.15.0 built in 38 steps. All seven M15 tests passed in 4.18 s and all 205 tests passed in 51.81 s. Python fit self-test passed. Seed 1000 produced 32 profiles from 64 native runs. CAMO used the generated calibration with evaluation seed 1 and delivered 120000 alternating-workload messages in order with checksum 5961551088345267175. The 17 warm-up intervals and 88 insufficient-benefit decisions resulted in zero migrations. The run stayed on pipe. Throughput was 22697.815 msg/s, P99 was 7413.164 us, and 2560 messages (2.13%) missed a 5000 us deadline. There were 2885 queue backpressure events. Forecast coverage was 56/78 (71.8%), with 95 scored errors, MAE 28869.937 msg/s and one detected shift. Both integrity and the measured performance limitations belong in the project report.
+
+### 22. M16 implementation and native checks
+
+Independent mode applies DRAB with measured interval P99 and CAMO separately. In shared memory it switches the sender's notification policy at 20000 observed enqueue attempts per second. The file reader retains its existing adaptive independent-read depth. Reactive JACO and predictive JACO enumerate three transports, powers-of-two batch limits and seven wait limits at batch boundaries. Runtime caps, the deadline half-wait limit and 64 KiB framing constrain the enumeration. The reactive load is the preceding measured rate. The predictive load is the H=10 point forecast after warm-up. Missing default calibration leaves joint modes at one message and zero intentional wait. Explicit invalid files fail. All transport changes use the existing CAMO approval and migration protocol.
+
+The objective uses the documented six M16 weights. Calls plus notifications are a selected-wrapper proxy. The deadline term is normalized estimated P99 excess capped at one. The common reference is the matching sync profile with lowest calibration P99. Current M15 summaries pool both calibration batch settings and only include a steady workload. A separately measured best-fixed reference across workloads remains an experiment deliverable. The queue factor remains one. Each transport receives bounded online latency correction from completed interval feedback. Expected batch fill uses the arrival rate and wait cap. A change needs a five-percent predicted gain over three consecutive windows. Ordered IPC depth stays one, with sleep-flag for jointly controlled SHM until M17. JSON exposes candidate counts, fallback windows, configuration changes, feedback cost and correction samples.
+
+Run scripts/verify_m16.ps1 from x64 Developer PowerShell. Expected seven M16 tests, 212 total, then three calibrated real-process runs with identical workload, seed, deadline and caps. Save each JSON and report deadline misses alongside integrity. Native M16 results and any performance benefit remain to be established.
+
+### 22.1 M16 native verification
+
+The supplied Windows output reports 7/7 focused and 212/212 full tests passed. The full suite took 58.85 seconds. All three alternating-workload runs delivered 120000 messages, with checksum 5961551088345267175. Seed 1, 5 ms deadline, starting pipe, batch cap 16 and wait cap 500 us were shared.
+
+| Mode | P99 us | Misses | Migrations | Candidates | Changes |
+|---|---:|---:|---:|---:|---:|
+| independent | 1449.806 | 0 | 0 | n/a | n/a |
+| jaco | 19268.763 | 42923 | 3 | 6678 | 7 |
+| predictive | 628.543 | 0 | 1 | 3213 | 7 |
+
+Reactive JACO missed 35.77% of deadlines in this run. The observed timing differences and migration counts warrant repeated runs for assessment of their relationship.
+
+## 23. M17 JACO-X implementation, Windows validation pending
+
+JACO-X uses the H=10 point forecast for nominal cost, upper rate for utilisation feasibility and an additional 0.20-weighted latency sensitivity term, and lower rate for transport benefit. SAFE_DEFAULT uses depth one, batch one and zero intentional wait. The existing normalized objective, bounded consumer feedback correction, candidate hysteresis and migration protocol remain in use.
+
+The search can include four SHM notification policies and independent file-read depths 1/2/4/8 under the requested cap. Ordered IPC depth is always one. The file worker publishes EWMA full-group wall times by depth and consumes the selected depth at the next group boundary. Unmeasured depths use depth-one time times square root of depth until the first complete observation. Read-group delay, amortised read cost per record and high-rate file utilisation participate in the score. These are heuristic estimates. The M15 IPC coefficients come from the native calibration. The cost model still uses M16's interim workload-reference and deadline proxies.
+
+A3 no-depth fixes file groups at one. A4 no-notify fixes SHM notification at per-batch. The no-uncertainty comparison uses the point rate for feasibility and CAMO and removes the width term. M17 currently exposes these three switches. Other experimental ablations remain future work. Logs include actual largest file group and final requested depth. A short run can end before forecast warm-up.
+
+Run scripts/verify_m17.ps1 from Developer PowerShell. Expected 7 focused and 219 total tests, followed by 3 IPC variants and 2 file variants. All five JSON files go to logs/. The alternating comparison starts with SHM to exercise the notification control. Use within-M17 matched settings for comparisons. A larger group or a migration is a policy choice. Retain the observed values.
+
+### 23.1 M17 native evidence
+
+The uploaded Windows transcript shows 7/7 focused tests in 3.61 s and the final 219/219 full run in 48.80 s. The alternating runs started on SHM and each delivered 120000 records with checksum 5961551088345267175. JACO-X measured P99 204.214 us with zero misses; fixed per-batch notification 1013.322 us with zero misses; point-only 221.132 us with 37 misses. Each had zero migrations and ended with per-batch notification. Final strategy alone does not establish which earlier choices produced the observed timings. Both file runs completed 500000 lines, forecast ready, checksum 4179510066700957917. Largest observed group was one in both; the full policy evaluated 24696 candidates and depth-one 6174. Depth greater than one was available in the full search. This workload supplied no observed multi-read group or demonstrated depth speedup. The CSV under results/curated/evidence records these supplied observations.
+
+## 24. M18 benchmark runner and analyzer
+
+See benchmarks/profiles/README.md for the executable experiment plan, resume behavior, warm-up semantics, selection metric and remaining evaluation limitations. The analyzer rejects integrity failures and excludes matched cells with divergent checksums. The M18 verification script produces native raw JSON and curated Markdown/CSV/JSON. Expected 3 focused CTest entries and 222 in the complete suite. The Python test entry exercises the plan, statistics, and filesystem pipeline with synthetic test data. These tests do not supply native timing results. Smoke is the toolchain check. Standard-profile results remain the M18 evaluation gate.
+
+M18 gate passed: smoke 24/24, standard 720/720; native curated evidence M18-standard-20261218-231957-540. Power mode unrecorded. M19 is a separate probe built by scripts/verify_m19.ps1.
+
+M19 native standalone probe compiled and returned status blocked, stage StartTrace, Win32 code 5, with all counts null. Evidence logs/M19-5d62c45ce2e74567826d74c77764e594/report.json. The non-elevated account could not start kernel tracing. Actual NT syscall and context-switch counts remain unavailable; do not equate Win32 wrapper counts to NT syscalls.

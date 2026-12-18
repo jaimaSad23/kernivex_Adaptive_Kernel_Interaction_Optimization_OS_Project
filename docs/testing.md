@@ -294,3 +294,63 @@ ctest --test-dir build-m09 -R 'm11_file_order_ring_and_iocp|m12_timer_calibratio
 ```
 
 New C++ tests: parser and summary wire, all line splits including max size and invalid oversized record, generated records across all three transports, file order and exact bytes on IOCP and preferred ring, empty/oversized input rejection, controller AIMD and guard, interval feedback wire and offer flags, actual consumer P99 feedback under deliberately impossible deadline (expected measured misses, not guaranteed deadlines), DRAB demo integration and native calibration. New CLI tests: actual demo JSON, conflicting source, invalid file-depth option, DRAB benchmark JSON. The no-argument demo test now checks the real default 200000 lines; future mode tests use `camo` instead of implemented modes. All old test names retained. No performance threshold asserts based on unverified speed. Portable four-test subset passed; native tests pending. Record file backend/end, fallback and actual timer margin. If ring fallback occurs, report it rather than claim ring run; M10B's previous native ring evidence remains separate.
+
+
+### M13 native verification gate
+
+```powershell
+cmake -S . -B build-m09 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-m09 --parallel 2
+# Stop on configure/build failure; do not test stale executables.
+ctest --test-dir build-m09 --output-on-failure --output-log build-m09/M13-full.log
+ctest --test-dir build-m09 -L m13 -V
+```
+
+Expect 191 total tests and 13 M13-labelled tests. The six ordered pair tests
+use real separate processes and deterministic seeded message boundaries.
+The rollback, lost ACK, slow consumer, repeated migration and threshold
+tests check integrity and bounded behavior. A 100-migration test warms
+libraries before sampling producer-process handles; permits +4 handles
+for lazy OS/library initialization, not an assertion of system-wide or child
+handle leak absence. Slow consumer test records actual would-block admissions
+to the bounded queue. No result is certified until the user reports native
+execution. A manual alternating test may not switch if measured offered
+rate never crosses the provisional thresholds for three intervals.
+
+
+### M14 native gate
+
+After MSVC Release x64 configure/build succeeds:
+```powershell
+ctest --test-dir build-m09 -L m14 -V
+ctest --test-dir build-m09 --output-on-failure --output-log build-m09/M14-full.log
+```
+Expect 7 M14-labelled tests and 198 total. Pure policy tests assert strict
+benefit margin, consistent candidate for 3 observations, directed-pair
+EWMA and cooldown cap/reset, invalid input, no double approval, and causal
+lower-rate proxy. Real benchmark/demo tests verify integrity, bounded
+buffers and matching decision/outcome totals. A zero migration count
+can be correct if no eligible benefit; use positive synthetic gate inputs
+to verify approval independent of the host timing. Manual benchmark
+must be reported with actual observed counts; no comparison conclusion
+before full experimental protocol.
+
+
+### M15 native gate
+
+Build Release and run all previous tests with the new tests:
+```powershell
+ctest --test-dir build-m09 -L m15 -V
+ctest --test-dir build-m09 --output-on-failure --output-log build-m09/M15-full.log
+python .\scripts\calibrate.py --self-test
+python .\scripts\calibrate.py --bench .\build-m09\kernivex_bench.exe --output .\benchmarks\calibration\default.json --messages 6000 --seeds 1000
+.\build-m09\kernivex_bench.exe --mode camo --transport pipe --workload alternating --messages 120000 --deadline-us 5000 --calibration .\benchmarks\calibration\default.json --json
+```
+
+Expected 7 M15-labeled and 205 total tests. Warm-up, exact horizon alignment,
+coverage denominator, invalid samples, causal shift/ramp, strict parser,
+prediction feasibility, eligible target exclusion and actual CAMO integration
+are covered. Verify the sweep reports 32 profiles and 64 native successful
+runs, then calibrated CAMO status ok, checksum and order integrity, model
+calibrated-m15, forecast ready and error/coverage counts. Migration is not
+mandatory. A single measured run is not a performance conclusion.

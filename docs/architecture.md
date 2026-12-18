@@ -329,3 +329,32 @@ The measured DATA_OFFER/DATA_READY extension is now 60 bytes, version 2, adding 
 ## M11/M12 implementation notes (Windows verification pending)
 
 The benchmark and demo now share the producer worker, bounded admission, sender batch builder and consumer process. The demo worker reads file groups with M10B FileReader (or generates records), preserves exact LF/CRLF and final unterminated record, and emits one record per DATA frame. Separate consumer-side and producer-side summaries use bounded fixed counters, with final digest and summary equality required. File byte totals are compared against delivered bytes. Measurement offer v3 uses existing 60-byte layout with flag bits (0 IOCP, 1 log, 2 file-variable count, 3 interval feedback); v1/v2 remain accepted. A negotiated SAMPLE_MARK=0x10 on DATA channel is distinct from DRAIN_MARK, same epoch and last DATA seq, empty payload and zero enqueue timestamp. FEEDBACK of 32 bytes carries u64 little-endian version=1, total, interval count and p99_ns. Sender blocks until validated feedback; only then changes b/w between batches. A separate final log FEEDBACK follows the existing measured final report (version=1, five u64 totals, five severity counts, 501 status counts, total 4096 bytes). No control channel ownership changes. All real source bytes and file read buffer reservations bounded; summaries are fixed metadata. Synchronous feedback barrier overhead recorded explicitly; full asynchronous feedback and migration still pending.
+
+
+### M13 runtime integration (native gate pending)
+
+`runtime/migration.hpp/.cpp` implements transactional producer/consumer
+migration using current session epoch, existing data endpoint factories
+and the authenticated control pipe. A sender-side migration rendezvous
+between completed batches permits a synchronized control handshake without
+a second thread owning either endpoint. The bounded application queue
+continues accepting until full; queued frame headers are assigned the
+committed epoch at dispatch. The consumer retains DataOrder, Digest,
+histograms and log summaries. EpochCounters sums selected data-path
+counter deltas across retired transports. Threshold policy in
+`optimization/threshold.hpp/.cpp` observes only completed offered-rate
+windows, not future scheduled arrivals. See migration_protocol.md §10 for
+protocol changes relative to the original draft.
+
+
+### M14 CAMO layer (native gate pending)
+
+`optimization/camo.hpp/.cpp` consumes a closed observation's rate lower proxy
+and transport-specific candidate cost estimates; it owns pair-specific cost
+EWMA, candidate hysteresis, one pending approval and bounded cooldown. It
+does not own endpoints or call Win32. The sender maps an approval into the
+existing M13 migration transaction, measures wall pause and actual producer/
+child CPU counters, estimates affected messages, then reports a confirmed
+outcome to CAMO. A failed/ambiguous session stops through M13; only a proven
+rollback records a clean rollback outcome. Provisional cost scores are
+replaceable by M15 calibration and forecasting, without changing the gate.

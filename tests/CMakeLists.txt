@@ -28,7 +28,10 @@ add_executable(kernivex_tests
     test_m05_m07_transport.cpp
     test_m08_m09_benchmark.cpp
     test_m10_io.cpp
-    test_m11_m12.cpp)
+    test_m11_m12.cpp
+    test_m13_migration.cpp
+    test_m14_camo.cpp
+    test_m15_forecast.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
 add_dependencies(kernivex_tests kernivex_consumer)
 
@@ -273,10 +276,40 @@ foreach(test_name IN LISTS KX_M12_TESTS)
     set_tests_properties(${test_name} PROPERTIES LABELS "m12;integration" TIMEOUT 120)
 endforeach()
 
+set(KX_M13_TESTS m13_pipe_to_socket m13_pipe_to_shm m13_socket_to_pipe m13_socket_to_shm m13_shm_to_pipe m13_shm_to_socket m13_rollback_precommit m13_commit_ack_loss m13_slow_consumer_budget m13_hundred_migrations m13_threshold_and_wire)
+foreach(test_name IN LISTS KX_M13_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m13;integration" TIMEOUT 120)
+endforeach()
+
+set(KX_M14_TESTS m14_margin_and_hysteresis m14_cooldown_pair_learning m14_causal_rate_and_invalid_inputs m14_live_camo_benchmark m14_live_camo_demo)
+foreach(test_name IN LISTS KX_M14_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m14;integration" TIMEOUT 120)
+endforeach()
+
+set(KX_M15_TESTS m15_horizon_warmup_coverage m15_forecast_causality_shift m15_calibration_schema m15_model_and_eligibility m15_live_calibrated_camo)
+foreach(test_name IN LISTS KX_M15_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m15;integration" TIMEOUT 120)
+endforeach()
+
+set(KX_M16_TESTS m16_joint_bounds_and_warmup m16_live_independent m16_live_reactive m16_live_predictive)
+foreach(test_name IN LISTS KX_M16_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m16;integration" TIMEOUT 120)
+endforeach()
+
+set(KX_M17_TESTS m17_uncertainty_feasibility m17_file_depth_and_notify_candidates m17_live_jaco_x)
+foreach(test_name IN LISTS KX_M17_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "m17;integration" TIMEOUT 120)
+endforeach()
+
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
 set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
-    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS} ${KX_M10_TESTS} ${KX_M10B_TESTS} ${KX_M11_TESTS} ${KX_M12_TESTS})
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS} ${KX_M10_TESTS} ${KX_M10B_TESTS} ${KX_M11_TESTS} ${KX_M12_TESTS} ${KX_M13_TESTS} ${KX_M14_TESTS} ${KX_M15_TESTS} ${KX_M16_TESTS} ${KX_M17_TESTS})
 list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
 add_test(NAME unit_test_list_matches
     COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
@@ -307,13 +340,13 @@ kx_add_cli_test(cli_bench_help kernivex_bench "--help" 0
 kx_add_cli_test(cli_bench_help_short kernivex_bench "-h" 0
     STDOUT "Usage: kernivex_bench")
 kx_add_cli_test(cli_bench_version kernivex_bench "--version" 0
-    STDOUT "kernivex_bench 0\\.12\\.0 \\(milestone M12")
+    STDOUT "kernivex_bench 0\\.18\\.0 \\(milestone M18")
 kx_add_cli_test(cli_bench_no_action kernivex_bench "" 2
     STDERR "no action given" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_unknown_option kernivex_bench "--bogus" 2
     STDERR "unknown option '--bogus'" STDOUT_EMPTY)
-kx_add_cli_test(cli_bench_planned_option kernivex_bench "--mode|camo" 2
-    STDERR "not implemented yet" STDOUT_EMPTY)
+kx_add_cli_test(cli_bench_planned_option kernivex_bench "--mode|unrecognized-mode" 2
+    STDERR "unknown benchmark mode" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_value_on_flag kernivex_bench "--json=1" 2
     STDERR "does not take a value" STDOUT_EMPTY)
 kx_add_cli_test(cli_bench_json_without_probe kernivex_bench "--json" 2
@@ -326,13 +359,13 @@ kx_add_cli_test(cli_bench_probe_json kernivex_bench "--probe-capabilities|--json
 kx_add_cli_test(cli_demo_help kernivex_demo "--help" 0
     STDOUT "Usage: kernivex_demo")
 kx_add_cli_test(cli_demo_version kernivex_demo "--version" 0
-    STDOUT "kernivex_demo 0\\.12\\.0 \\(milestone M12")
+    STDOUT "kernivex_demo 0\\.18\\.0 \\(milestone M18")
 kx_add_cli_test(cli_demo_no_action kernivex_demo "" 0
     STDOUT "200000 lines")
 kx_add_cli_test(cli_demo_unknown_option kernivex_demo "--bogus" 2
     STDERR "unknown option '--bogus'" STDOUT_EMPTY)
-kx_add_cli_test(cli_demo_planned_option kernivex_demo "--mode|camo" 2
-    STDERR "not implemented yet" STDOUT_EMPTY)
+kx_add_cli_test(cli_demo_planned_option kernivex_demo "--mode|unrecognized-mode" 2
+    STDERR "unknown benchmark mode" STDOUT_EMPTY)
 
 # M02: duplicate options are rejected (documented CLI policy).
 kx_add_cli_test(cli_bench_duplicate_option kernivex_bench "--help|--help" 2
@@ -364,3 +397,34 @@ kx_add_cli_test(cli_demo_m11_invalid_file_depth kernivex_demo "--generate-lines|
 kx_add_cli_test(cli_bench_m12_drab kernivex_bench "--mode|drab|--transport|pipe|--messages|128|--json" 0 JSON benchmark)
 set_tests_properties(cli_demo_m11_json cli_demo_m11_conflicting_source cli_demo_m11_invalid_file_depth PROPERTIES LABELS "cli;m11")
 set_tests_properties(cli_bench_m12_drab PROPERTIES LABELS "cli;m12;benchmark")
+
+kx_add_cli_test(cli_bench_m13_threshold kernivex_bench "--mode|threshold-migration|--transport|pipe|--messages|128|--json" 0 JSON benchmark)
+kx_add_cli_test(cli_bench_m13_reject_iocp kernivex_bench "--mode|threshold-migration|--exec|iocp" 2 STDERR "requires sync" STDOUT_EMPTY)
+set_tests_properties(cli_bench_m13_threshold cli_bench_m13_reject_iocp PROPERTIES LABELS "cli;m13")
+
+kx_add_cli_test(cli_bench_m14_camo kernivex_bench "--mode|camo|--transport|pipe|--messages|128|--json" 0 JSON benchmark)
+kx_add_cli_test(cli_bench_m14_reject_iocp kernivex_bench "--mode|camo|--exec|iocp" 2 STDERR "requires sync" STDOUT_EMPTY)
+set_tests_properties(cli_bench_m14_camo cli_bench_m14_reject_iocp PROPERTIES LABELS "cli;m14")
+
+
+kx_add_cli_test(cli_bench_m15_calibration_missing kernivex_bench "--mode|camo|--calibration|kernivex-nonexistent-m15-file.json|--json" 2 JSON benchmark_error)
+kx_add_cli_test(cli_bench_m15_calibration_wrong_mode kernivex_bench "--mode|fixed|--calibration|test.json" 2 STDERR "requires CAMO" STDOUT_EMPTY)
+set_tests_properties(cli_bench_m15_calibration_missing cli_bench_m15_calibration_wrong_mode PROPERTIES LABELS "cli;m15")
+
+foreach(mode independent jaco predictive)
+    kx_add_cli_test(cli_m16_${mode} kernivex_bench "--mode|${mode}|--messages|128|--json" 0 JSON benchmark)
+    set_tests_properties(cli_m16_${mode} PROPERTIES LABELS "cli;m16")
+endforeach()
+
+kx_add_cli_test(cli_m17_jaco_x kernivex_bench "--mode|jaco-x|--messages|128|--json" 0 JSON benchmark)
+kx_add_cli_test(cli_m17_no_notify kernivex_bench "--mode|jaco-x|--transport|shm|--ablation|no-notify|--messages|128|--json" 0 JSON benchmark)
+kx_add_cli_test(cli_m17_no_depth_generated kernivex_bench "--mode|jaco-x|--ablation|no-depth|--messages|128|--json" 2 JSON benchmark_error)
+kx_add_cli_test(cli_m17_wrong_mode kernivex_bench "--mode|jaco|--ablation|no-notify" 2 STDERR "requires jaco-x" STDOUT_EMPTY)
+set_tests_properties(cli_m17_jaco_x cli_m17_no_notify cli_m17_no_depth_generated cli_m17_wrong_mode PROPERTIES LABELS "m17;cli")
+
+# Python is already part of the project's Windows developer environment.
+find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+add_test(NAME m18_experiment_tools COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/test_experiments.py")
+kx_add_cli_test(cli_m18_weight kernivex_bench "--mode|jaco-x|--weight|latency-double|--messages|128|--json" 0 JSON benchmark)
+kx_add_cli_test(cli_m18_invalid_weight kernivex_bench "--mode|jaco-x|--weight|bogus|--messages|128" 2 STDERR "unknown weight" STDOUT_EMPTY)
+set_tests_properties(m18_experiment_tools cli_m18_weight cli_m18_invalid_weight PROPERTIES LABELS "m18" TIMEOUT 60)

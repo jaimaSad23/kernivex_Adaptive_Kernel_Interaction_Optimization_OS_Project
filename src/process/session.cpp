@@ -54,9 +54,9 @@ core::Result<void> validate_hello_ack(const protocol::FrameView& frame, const Id
     return {};
 }
 core::Result<void> validate_shutdown(const protocol::FrameView& frame, Type expected_type,
-                                      const SessionId& expected) {
+                                      const SessionId& expected, std::uint32_t epoch) {
     if ((expected_type != Type::shutdown && expected_type != Type::shutdown_ack) ||
-        !matches(frame, expected_type, expected.size()) || !equal_bytes(frame.payload, expected))
+        (frame.fields.type != expected_type || frame.fields.epoch != epoch || frame.payload.size() != expected.size()) || !equal_bytes(frame.payload, expected))
         return invalid("invalid shutdown frame");
     return {};
 }
@@ -113,11 +113,11 @@ core::Result<void> ProducerSession::shutdown(Deadline deadline) {
     };
     auto step = lifecycle_.advance(State::draining);
     if (!step) return failure(step.error());
-    step = control_->send(Type::shutdown, initial_epoch, identity_.id, deadline);
+    step = control_->send(Type::shutdown, epoch_, identity_.id, deadline);
     if (!step) return failure(step.error());
     auto frame = control_->receive(deadline);
     if (!frame) return failure(frame.error());
-    step = validate_shutdown(frame.value(), Type::shutdown_ack, identity_.id);
+    step = validate_shutdown(frame.value(), Type::shutdown_ack, identity_.id, epoch_);
     if (!step) return failure(step.error());
     auto exit = child_->wait(deadline);
     if (!exit) return failure(exit.error());
@@ -165,11 +165,11 @@ core::Result<void> ConsumerSession::await_shutdown(Deadline deadline) {
 }
 core::Result<void> ConsumerSession::acknowledge_shutdown(const protocol::FrameView& frame, Deadline deadline) {
     if (state() != State::ready && state() != State::running) return bad_state();
-    auto step = validate_shutdown(frame, Type::shutdown, identity_.id);
+    auto step = validate_shutdown(frame, Type::shutdown, identity_.id, epoch_);
     if (!step) { abort(); return step.error(); }
     step = lifecycle_.advance(State::draining);
     if (!step) { abort(); return step.error(); }
-    step = control_->send(Type::shutdown_ack, initial_epoch, identity_.id, deadline);
+    step = control_->send(Type::shutdown_ack, epoch_, identity_.id, deadline);
     if (!step) { abort(); return step.error(); }
     control_.reset();
     return lifecycle_.advance(State::closed);

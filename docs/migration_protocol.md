@@ -1,6 +1,6 @@
 # KERNIVEX — Live Transport Migration Protocol
 
-Version 0.1 (M00 draft) · 16 December 2026 · **Design only — UNVERIFIED.**
+Version 0.13 (M13 implementation supplement) · 18 December 2026 · **Implemented; native verification pending.** Sections 1–9 retain the original M00 sketch; §10 documents actual implementation and limitations.
 
 ## 1. Goal in plain English
 
@@ -107,3 +107,54 @@ T-MIG-07: inject failure at each pre-commit stage → rollback, run completes wi
 T-MIG-08: drop COMMIT_ACK → both sides fail closed with exit 6 within the timeout.
 T-MIG-09: slow consumer during migration → memory stays within budget, producer sees backpressure.
 T-MIG-10: repeated migrations (≥ 100 in one run) → no handle leaks; handle count returns to baseline.
+
+
+## 10. M13 actual implementation
+
+The existing transport factories make the producer the server. To preserve
+single-thread ownership and avoid competing control reads, the sender opens
+a candidate server in the next epoch, then sends MIGRATION_MARK(e,S) in-band
+on the old data transport at a batch boundary. The consumer validates epoch,
+boundary, empty payload and zero enqueue timestamp and rendezvouses on the
+control pipe. This additional marker is separate from DRAIN_MARK and does
+not commit anything. The producer then sends MIGRATE_PROPOSE with the
+candidate offer (12 bytes + test-only reject flag), while its accept runs
+concurrently with the consumer connecting. Consumer echoes the offer in
+MIGRATE_PREPARED or sends MIGRATE_NACK. Producer signals its readiness using
+an empty MIGRATE_PREPARED; this prevents a consumer waiting on the old data
+stream when an early ABORT must instead be processed on control.
+The sender sends DRAIN_MARK(e,S), receiver replies DRAINED(e, 8-byte LE S),
+and sender sends COMMIT(e+1). Receiver changes endpoint, updates epoch and
+sends COMMIT_ACK; sender changes endpoint only on validated ACK. EOS,
+feedback and SHUTDOWN/ACK use committed epoch. Consumer does not read the
+candidate until commit/ACK, and trusted sender never writes there before ACK.
+This implementation does not actively sample the new stream to detect
+malicious premature writes; cooperating processes are the trust model.
+
+Precommit failures with an intact old stream and control pipe are rolled
+back with ABORT/ABORT_ACK, releasing candidate resources before acknowledging.
+A candidate listen failure before the rendezvous leaves the old stream
+untouched. If the control channel times out it closes by design (M04);
+if the old data endpoint failed or agreement cannot be proven, the session
+aborts instead of resuming blindly. This is stricter than the draft's
+unconditional timeout rollback; no exactly-once guarantee across arbitrary
+transport/control failures or crashes. Once COMMIT has been attempted,
+missing or invalid ACK causes exit 6. Consumer timeout awaiting COMMIT/ABORT
+after DRAINED also fails closed. Test-only flags simulate rejection and an
+actual receiver commitment without ACK; neither is a production CLI knob.
+
+All state transitions are bounded by the run deadline and stage caps
+(500 ms control sends/abort ACK, 1 s candidate connect/accept,
+1.5–3 s preparation/ready coordination, 2 s old-stream marker/drain, 1 s
+commit ACK). These caps include local synchronization; each stage can have
+multiple operations, not a promise of total migration pause <= one cap.
+Sender remains single owner, one migration at a time. Queue admission
+backpressure and the shared per-process budget cover simultaneous old/new
+endpoints; no replay of DATA on rollback. Measured data-path stats sum retired
+epochs plus final epoch, excluding candidate setup and close, and include
+rendezvous/drain marker operations; control traffic is separately excluded
+from those selected wrapper counts. Migration pause includes full handshake
+and rollback time, not merely COMMIT, and is measured on producer.
+Measurement negotiation v4 advertises migration; legacy offers retained.
+M13 supports synchronous data migration with sleep-flag notification;
+IOCP and joint DRAB/CAMO configurations are subsequent work.

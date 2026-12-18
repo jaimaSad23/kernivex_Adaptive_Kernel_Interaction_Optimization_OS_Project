@@ -13,7 +13,7 @@ struct MeasurementConfig {
     std::uint64_t consumer_delay_us=0;
     std::uint64_t timeout_s=120;
     bool iocp=false;
-    bool log_records=false, variable_count=false, interval_feedback=false;
+    bool log_records=false, variable_count=false, interval_feedback=false, migration=false;
     bool operator==(const MeasurementConfig&) const = default;
 };
 struct MeasurementReport {
@@ -39,6 +39,7 @@ core::Result<MeasuredOffer> encode_measured_offer(transport::Offer offer, Measur
 core::Result<MeasurementConfig> decode_measured_config(std::span<const std::uint8_t> bytes);
 MeasuredFeedback encode_measurement(const MeasurementReport& report) noexcept;
 core::Result<MeasurementReport> decode_measurement(std::span<const std::uint8_t> bytes);
+transport::Stats counter_sum(transport::Stats a,transport::Stats b) noexcept;
 transport::Stats counter_delta(transport::Stats after,transport::Stats before) noexcept;
 // Hybrid pacing. Short waits yield and recheck QPC, long waits sleep briefly.
 // OS scheduling overshoot is measured, not assumed away.

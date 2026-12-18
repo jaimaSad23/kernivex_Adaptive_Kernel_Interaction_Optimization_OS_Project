@@ -4,13 +4,18 @@
 #include "kernivex/core/cli.hpp"
 #include "kernivex/io/file_reader.hpp"
 #include "kernivex/runtime/log_records.hpp"
+#include "kernivex/runtime/migration.hpp"
+#include "kernivex/optimization/camo.hpp"
+#include "kernivex/optimization/forecast.hpp"
 namespace kernivex::runtime {
-enum class Mode { static_one, fixed, queue_adaptive, drab };
+enum class Mode { static_one, fixed, queue_adaptive, drab, threshold_migration, camo, independent, jaco, predictive, jaco_x };
 const char* name(Mode m) noexcept;
 inline constexpr std::size_t batch_byte_cap=64*1024;
 inline constexpr std::size_t benchmark_queue_capacity=256;
 inline constexpr std::size_t benchmark_pool_slots=512;
 struct BenchConfig {
+    std::string ablation="none", weight="default";
+    std::array<double,7> weight_scales{1,1,1,1,1,1,1};
     Mode mode=Mode::static_one;
     transport::Kind kind=transport::Kind::pipe;
     workload::Kind workload=workload::Kind::steady;
@@ -18,6 +23,11 @@ struct BenchConfig {
     std::uint32_t size=256, batch=1, max_wait_us=0;
     std::uint64_t seed=1;
     transport::Notify notify=transport::Notify::sleep_flag;
+    std::optional<std::filesystem::path> calibration;
+    // Non-CLI deterministic integration-test driver; 0 uses measured rate policy.
+    std::uint32_t test_migration_every=0;
+    std::optional<transport::Kind> test_migration_target;
+    MigrationFault test_migration_fault=MigrationFault::none;
 };
 core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& args);
 struct DemoSource {
@@ -28,6 +38,16 @@ struct DemoSource {
 };
 struct BenchResult {
     MeasurementReport consumer{};
+    MigrationStats migration{};
+    optimization::CamoStats camo{};
+    optimization::ForecastStats forecast_stats{};
+    std::optional<optimization::Forecast> forecast;
+    unsigned final_depth=1;
+    transport::Notify final_notify=transport::Notify::sleep_flag;
+    bool calibrated=false;
+    std::uint64_t correction_samples=0,candidate_evaluations=0,policy_changes=0,fallback_windows=0;
+    std::uint64_t send_wall_ns=0;
+    std::uint64_t queue_backpressure_events=0;
     telemetry::ProcessStats producer{};
     transport::Stats producer_counters{};
     telemetry::Latencies offer_lag{};

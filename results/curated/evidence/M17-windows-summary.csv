@@ -1,0 +1,6 @@
+workload,variant,received,p99_us,deadline_misses,migrations,candidate_evaluations,final_notify,largest_read_group,checksum
+alternating,none,120000,204.214,0,0,6426,per-batch,,5961551088345267175
+alternating,no-notify,120000,1013.322,0,0,3339,per-batch,,5961551088345267175
+alternating,no-uncertainty,120000,221.132,37,0,6426,per-batch,,5961551088345267175
+file,none,500000,,,,24696,,1,4179510066700957917
+file,no-depth,500000,,,,6174,,1,4179510066700957917

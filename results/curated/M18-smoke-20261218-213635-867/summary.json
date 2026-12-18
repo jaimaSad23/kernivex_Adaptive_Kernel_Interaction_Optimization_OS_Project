@@ -1,0 +1,3937 @@
+{
+  "schema": "kernivex.analysis.v1",
+  "profile": "smoke",
+  "complete": true,
+  "expected": 24,
+  "accepted": 24,
+  "issues": [],
+  "interrupted_attempts": [],
+  "groups": [
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 5896.75,
+      "q1": 5896.75,
+      "q3": 5896.75
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 8606.445,
+      "q1": 8606.445,
+      "q3": 8606.445
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 9601.934,
+      "q1": 9601.934,
+      "q3": 9601.934
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 9661.3,
+      "q1": 9661.3,
+      "q3": 9661.3
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 26539.623,
+      "q1": 26539.623,
+      "q3": 26539.623
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 640.625,
+      "q1": 640.625,
+      "q3": 640.625
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 80.45,
+      "q1": 80.45,
+      "q3": 80.45
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.973,
+      "q1": 2.973,
+      "q3": 2.973
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 9.9806,
+      "q1": 9.9806,
+      "q3": 9.9806
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 44.2,
+      "q1": 44.2,
+      "q3": 44.2
+    },
+    {
+      "variant": "camo",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 628.543,
+      "q1": 628.543,
+      "q3": 628.543
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 15480.46,
+      "q1": 15480.46,
+      "q3": 15480.46
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 29265.178,
+      "q1": 29265.178,
+      "q3": 29265.178
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 31954.7,
+      "q1": 31954.7,
+      "q3": 31954.7
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20490.682,
+      "q1": 20490.682,
+      "q3": 20490.682
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 671.875,
+      "q1": 671.875,
+      "q3": 671.875
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 18.52,
+      "q1": 18.52,
+      "q3": 18.52
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.4064,
+      "q1": 2.4064,
+      "q3": 2.4064
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 7.7314,
+      "q1": 7.7314,
+      "q3": 7.7314
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 40.5,
+      "q1": 40.5,
+      "q3": 40.5
+    },
+    {
+      "variant": "camo",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 4507.511,
+      "q1": 4507.511,
+      "q3": 4507.511
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 5610.558,
+      "q1": 5610.558,
+      "q3": 5610.558
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 6513.676,
+      "q1": 6513.676,
+      "q3": 6513.676
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 6688.9,
+      "q1": 6688.9,
+      "q3": 6688.9
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 30345.634,
+      "q1": 30345.634,
+      "q3": 30345.634
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 468.75,
+      "q1": 468.75,
+      "q3": 468.75
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 23.51,
+      "q1": 23.51,
+      "q3": 23.51
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.9899,
+      "q1": 2.9899,
+      "q3": 2.9899
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.0747,
+      "q1": 10.0747,
+      "q3": 10.0747
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 9.8,
+      "q1": 9.8,
+      "q3": 9.8
+    },
+    {
+      "variant": "drab",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1507.2,
+      "q1": 1507.2,
+      "q3": 1507.2
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 190.478,
+      "q1": 190.478,
+      "q3": 190.478
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 466.341,
+      "q1": 466.341,
+      "q3": 466.341
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 838.778,
+      "q1": 838.778,
+      "q3": 838.778
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 1887.9,
+      "q1": 1887.9,
+      "q3": 1887.9
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20487.357,
+      "q1": 20487.357,
+      "q3": 20487.357
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 968.75,
+      "q1": 968.75,
+      "q3": 968.75
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.5944,
+      "q1": 2.5944,
+      "q3": 2.5944
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 8.5772,
+      "q1": 8.5772,
+      "q3": 8.5772
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 16.2,
+      "q1": 16.2,
+      "q3": 16.2
+    },
+    {
+      "variant": "drab",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1516.1,
+      "q1": 1516.1,
+      "q3": 1516.1
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 3344.24,
+      "q1": 3344.24,
+      "q3": 3344.24
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 4598.111,
+      "q1": 4598.111,
+      "q3": 4598.111
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 5079.169,
+      "q1": 5079.169,
+      "q3": 5079.169
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 5316.9,
+      "q1": 5316.9,
+      "q3": 5316.9
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 31938.484,
+      "q1": 31938.484,
+      "q3": 31938.484
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 515.625,
+      "q1": 515.625,
+      "q3": 515.625
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 1.11,
+      "q1": 1.11,
+      "q3": 1.11
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 11554816,
+      "q1": 11554816.0,
+      "q3": 11554816.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.0002,
+      "q1": 2.0002,
+      "q3": 2.0002
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 1.0022,
+      "q1": 1.0022,
+      "q3": 1.0022
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 2.5408,
+      "q1": 2.5408,
+      "q3": 2.5408
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 81.785,
+      "q1": 81.785,
+      "q3": 81.785
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 153.039,
+      "q1": 153.039,
+      "q3": 153.039
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 329.212,
+      "q1": 329.212,
+      "q3": 329.212
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 1810.7,
+      "q1": 1810.7,
+      "q3": 1810.7
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20485.981,
+      "q1": 20485.981,
+      "q3": 20485.981
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 796.875,
+      "q1": 796.875,
+      "q3": 796.875
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 11554816,
+      "q1": 11554816.0,
+      "q3": 11554816.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.0002,
+      "q1": 2.0002,
+      "q3": 2.0002
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 1.0002,
+      "q1": 1.0002,
+      "q3": 1.0002
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 2.6501,
+      "q1": 2.6501,
+      "q3": 2.6501
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 4832.659,
+      "q1": 4832.659,
+      "q3": 4832.659
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 6513.676,
+      "q1": 6513.676,
+      "q3": 6513.676
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 7053.374,
+      "q1": 7053.374,
+      "q3": 7053.374
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 12885.6,
+      "q1": 12885.6,
+      "q3": 12885.6
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 31001.734,
+      "q1": 31001.734,
+      "q3": 31001.734
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 515.625,
+      "q1": 515.625,
+      "q3": 515.625
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 44.46,
+      "q1": 44.46,
+      "q3": 44.46
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.985,
+      "q1": 2.985,
+      "q3": 2.985
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.0298,
+      "q1": 10.0298,
+      "q3": 10.0298
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 46.7,
+      "q1": 46.7,
+      "q3": 46.7
+    },
+    {
+      "variant": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1252.6,
+      "q1": 1252.6,
+      "q3": 1252.6
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 221.132,
+      "q1": 221.132,
+      "q3": 221.132
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 448.146,
+      "q1": 448.146,
+      "q3": 448.146
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 680.618,
+      "q1": 680.618,
+      "q3": 680.618
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 1563.2,
+      "q1": 1563.2,
+      "q3": 1563.2
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20488.936,
+      "q1": 20488.936,
+      "q3": 20488.936
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 875.0,
+      "q1": 875.0,
+      "q3": 875.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.4592,
+      "q1": 2.4592,
+      "q3": 2.4592
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 8.0342,
+      "q1": 8.0342,
+      "q3": 8.0342
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 64.0,
+      "q1": 64.0,
+      "q3": 64.0
+    },
+    {
+      "variant": "independent",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1749.2,
+      "q1": 1749.2,
+      "q3": 1749.2
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 4507.511,
+      "q1": 4507.511,
+      "q3": 4507.511
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 7869.219,
+      "q1": 7869.219,
+      "q3": 7869.219
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 11600.173,
+      "q1": 11600.173,
+      "q3": 11600.173
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 12534.1,
+      "q1": 12534.1,
+      "q3": 12534.1
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 31146.884,
+      "q1": 31146.884,
+      "q3": 31146.884
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 609.375,
+      "q1": 609.375,
+      "q3": 609.375
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 25.8,
+      "q1": 25.8,
+      "q3": 25.8
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.0014,
+      "q1": 3.0014,
+      "q3": 3.0014
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.0786,
+      "q1": 10.0786,
+      "q3": 10.0786
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 189.2,
+      "q1": 189.2,
+      "q3": 189.2
+    },
+    {
+      "variant": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 977.1,
+      "q1": 977.1,
+      "q3": 977.1
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 141.332,
+      "q1": 141.332,
+      "q3": 141.332
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 339.187,
+      "q1": 339.187,
+      "q3": 339.187
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 499.978,
+      "q1": 499.978,
+      "q3": 499.978
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 1448.2,
+      "q1": 1448.2,
+      "q3": 1448.2
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20489.024,
+      "q1": 20489.024,
+      "q3": 20489.024
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 843.75,
+      "q1": 843.75,
+      "q3": 843.75
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 13651968,
+      "q1": 13651968.0,
+      "q3": 13651968.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.3097,
+      "q1": 2.3097,
+      "q3": 2.3097
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.5779,
+      "q1": 0.5779,
+      "q3": 0.5779
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 4.765,
+      "q1": 4.765,
+      "q3": 4.765
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 1,
+      "q1": 1.0,
+      "q3": 1.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 1025.8,
+      "q1": 1025.8,
+      "q3": 1025.8
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 383.7,
+      "q1": 383.7,
+      "q3": 383.7
+    },
+    {
+      "variant": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1313.0,
+      "q1": 1313.0,
+      "q3": 1313.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 4832.659,
+      "q1": 4832.659,
+      "q3": 4832.659
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 6015.274,
+      "q1": 6015.274,
+      "q3": 6015.274
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 6449.185,
+      "q1": 6449.185,
+      "q3": 6449.185
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 6646.4,
+      "q1": 6646.4,
+      "q3": 6646.4
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 29826.458,
+      "q1": 29826.458,
+      "q3": 29826.458
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 578.125,
+      "q1": 578.125,
+      "q3": 578.125
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 41.77,
+      "q1": 41.77,
+      "q3": 41.77
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.0014,
+      "q1": 3.0014,
+      "q3": 3.0014
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.0863,
+      "q1": 10.0863,
+      "q3": 10.0863
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 42.7,
+      "q1": 42.7,
+      "q3": 42.7
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1143.5,
+      "q1": 1143.5,
+      "q3": 1143.5
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 87.682,
+      "q1": 87.682,
+      "q3": 87.682
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 241.845,
+      "q1": 241.845,
+      "q3": 241.845
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 917.353,
+      "q1": 917.353,
+      "q3": 917.353
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 1899.3,
+      "q1": 1899.3,
+      "q3": 1899.3
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20494.159,
+      "q1": 20494.159,
+      "q3": 20494.159
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 953.125,
+      "q1": 953.125,
+      "q3": 953.125
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.002,
+      "q1": 3.002,
+      "q3": 3.002
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.3447,
+      "q1": 10.3447,
+      "q3": 10.3447
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 44.8,
+      "q1": 44.8,
+      "q3": 44.8
+    },
+    {
+      "variant": "jaco-x",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 963.9,
+      "q1": 963.9,
+      "q3": 963.9
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 5028.881,
+      "q1": 5028.881,
+      "q3": 5028.881
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 6578.812,
+      "q1": 6578.812,
+      "q3": 6578.812
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 7869.219,
+      "q1": 7869.219,
+      "q3": 7869.219
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 8198.0,
+      "q1": 8198.0,
+      "q3": 8198.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 29238.133,
+      "q1": 29238.133,
+      "q3": 29238.133
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 671.875,
+      "q1": 671.875,
+      "q3": 671.875
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 49.99,
+      "q1": 49.99,
+      "q3": 49.99
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.0014,
+      "q1": 3.0014,
+      "q3": 3.0014
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.0824,
+      "q1": 10.0824,
+      "q3": 10.0824
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 58.0,
+      "q1": 58.0,
+      "q3": 58.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1187.3,
+      "q1": 1187.3,
+      "q3": 1187.3
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 108.046,
+      "q1": 108.046,
+      "q3": 108.046
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 269.812,
+      "q1": 269.812,
+      "q3": 269.812
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 1130.526,
+      "q1": 1130.526,
+      "q3": 1130.526
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 1699.9,
+      "q1": 1699.9,
+      "q3": 1699.9
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20489.75,
+      "q1": 20489.75,
+      "q3": 20489.75
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 859.375,
+      "q1": 859.375,
+      "q3": 859.375
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.002,
+      "q1": 3.002,
+      "q3": 3.002
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.2758,
+      "q1": 10.2758,
+      "q3": 10.2758
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 47.7,
+      "q1": 47.7,
+      "q3": 47.7
+    },
+    {
+      "variant": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 1341.5,
+      "q1": 1341.5,
+      "q3": 1341.5
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 5391.637,
+      "q1": 5391.637,
+      "q3": 5391.637
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 7714.165,
+      "q1": 7714.165,
+      "q3": 7714.165
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 8188.739,
+      "q1": 8188.739,
+      "q3": 8188.739
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 8496.2,
+      "q1": 8496.2,
+      "q3": 8496.2
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 29350.939,
+      "q1": 29350.939,
+      "q3": 29350.939
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 484.375,
+      "q1": 484.375,
+      "q3": 484.375
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 62.02,
+      "q1": 62.02,
+      "q3": 62.02
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.0273,
+      "q1": 2.0273,
+      "q3": 2.0273
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 6.1374,
+      "q1": 6.1374,
+      "q3": 6.1374
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 118.164,
+      "q1": 118.164,
+      "q3": 118.164
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 485.275,
+      "q1": 485.275,
+      "q3": 485.275
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 1554.385,
+      "q1": 1554.385,
+      "q3": 1554.385
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 2686.2,
+      "q1": 2686.2,
+      "q3": 2686.2
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20489.431,
+      "q1": 20489.431,
+      "q3": 20489.431
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 843.75,
+      "q1": 843.75,
+      "q3": 843.75
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.5641,
+      "q1": 2.5641,
+      "q3": 2.5641
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 8.5037,
+      "q1": 8.5037,
+      "q3": 8.5037
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "queue-adaptive",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 4832.659,
+      "q1": 4832.659,
+      "q3": 4832.659
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 6075.426,
+      "q1": 6075.426,
+      "q3": 6075.426
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 6259.516,
+      "q1": 6259.516,
+      "q3": 6259.516
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 6564.1,
+      "q1": 6564.1,
+      "q3": 6564.1
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 30397.557,
+      "q1": 30397.557,
+      "q3": 30397.557
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 625.0,
+      "q1": 625.0,
+      "q3": 625.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 41.01,
+      "q1": 41.01,
+      "q3": 41.01
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.0002,
+      "q1": 3.0002,
+      "q3": 3.0002
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.0813,
+      "q1": 10.0813,
+      "q3": 10.0813
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 97.818,
+      "q1": 97.818,
+      "q3": 97.818
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 256.72,
+      "q1": 256.72,
+      "q3": 256.72
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 1013.322,
+      "q1": 1013.322,
+      "q3": 1013.322
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 2292.9,
+      "q1": 2292.9,
+      "q3": 2292.9
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20488.848,
+      "q1": 20488.848,
+      "q3": 20488.848
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 968.75,
+      "q1": 968.75,
+      "q3": 968.75
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.0002,
+      "q1": 3.0002,
+      "q3": 3.0002
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 10.2923,
+      "q1": 10.2923,
+      "q3": 10.2923
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-pipe",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 3344.24,
+      "q1": 3344.24,
+      "q3": 3344.24
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 4162.615,
+      "q1": 4162.615,
+      "q3": 4162.615
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 5181.259,
+      "q1": 5181.259,
+      "q3": 5181.259
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 5571.1,
+      "q1": 5571.1,
+      "q3": 5571.1
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 31835.555,
+      "q1": 31835.555,
+      "q3": 31835.555
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 421.875,
+      "q1": 421.875,
+      "q3": 421.875
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 2.0,
+      "q1": 2.0,
+      "q3": 2.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 11554816,
+      "q1": 11554816.0,
+      "q3": 11554816.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.0002,
+      "q1": 2.0002,
+      "q3": 2.0002
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.6174,
+      "q1": 0.6174,
+      "q3": 0.6174
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 2.0547,
+      "q1": 2.0547,
+      "q3": 2.0547
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 81.785,
+      "q1": 81.785,
+      "q3": 81.785
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 153.039,
+      "q1": 153.039,
+      "q3": 153.039
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 304.025,
+      "q1": 304.025,
+      "q3": 304.025
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 804.1,
+      "q1": 804.1,
+      "q3": 804.1
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20489.116,
+      "q1": 20489.116,
+      "q3": 20489.116
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 828.125,
+      "q1": 828.125,
+      "q3": 828.125
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 11554816,
+      "q1": 11554816.0,
+      "q3": 11554816.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.0002,
+      "q1": 2.0002,
+      "q3": 2.0002
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.7843,
+      "q1": 0.7843,
+      "q3": 0.7843
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 2.3969,
+      "q1": 2.3969,
+      "q3": 2.3969
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-shm",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 24466.203,
+      "q1": 24466.203,
+      "q3": 24466.203
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 39839.468,
+      "q1": 39839.468,
+      "q3": 39839.468
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 59315.517,
+      "q1": 59315.517,
+      "q3": 59315.517
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 61566.0,
+      "q1": 61566.0,
+      "q3": 61566.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 9863.85,
+      "q1": 9863.85,
+      "q3": 9863.85
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 1578.125,
+      "q1": 1578.125,
+      "q3": 1578.125
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 99.31,
+      "q1": 99.31,
+      "q3": 99.31
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.9028,
+      "q1": 3.9028,
+      "q3": 3.9028
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 5.8056,
+      "q1": 5.8056,
+      "q3": 5.8056
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 24957.973,
+      "q1": 24957.973,
+      "q3": 24957.973
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 28688.539,
+      "q1": 28688.539,
+      "q3": 28688.539
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 30453.46,
+      "q1": 30453.46,
+      "q3": 30453.46
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 31178.5,
+      "q1": 31178.5,
+      "q3": 31178.5
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 10385.239,
+      "q1": 10385.239,
+      "q3": 10385.239
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 1812.5,
+      "q1": 1812.5,
+      "q3": 1812.5
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 99.14,
+      "q1": 99.14,
+      "q3": 99.14
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 3.9345,
+      "q1": 3.9345,
+      "q3": 3.9345
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 5.869,
+      "q1": 5.869,
+      "q3": 5.869
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "static-socket",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 5285.401,
+      "q1": 5285.401,
+      "q3": 5285.401
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 7123.907,
+      "q1": 7123.907,
+      "q3": 7123.907
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 8027.39,
+      "q1": 8027.39,
+      "q3": 8027.39
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 8997.2,
+      "q1": 8997.2,
+      "q3": 8997.2
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 29142.403,
+      "q1": 29142.403,
+      "q3": 29142.403
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 640.625,
+      "q1": 640.625,
+      "q3": 640.625
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 58.59,
+      "q1": 58.59,
+      "q3": 58.59
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.9694,
+      "q1": 2.9694,
+      "q3": 2.9694
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 9.9546,
+      "q1": 9.9546,
+      "q3": 9.9546
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 9.0,
+      "q1": 9.0,
+      "q3": 9.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "bursty",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p50_us",
+      "n": 1,
+      "median": 536.04,
+      "q1": 536.04,
+      "q3": 536.04
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p95_us",
+      "n": 1,
+      "median": 759.339,
+      "q1": 759.339,
+      "q3": 759.339
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "p99_us",
+      "n": 1,
+      "median": 1176.428,
+      "q1": 1176.428,
+      "q3": 1176.428
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "max_us",
+      "n": 1,
+      "median": 1841.0,
+      "q1": 1841.0,
+      "q3": 1841.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "throughput_msgs_s",
+      "n": 1,
+      "median": 20489.171,
+      "q1": 20489.171,
+      "q3": 20489.171
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "cpu_ms",
+      "n": 1,
+      "median": 765.625,
+      "q1": 765.625,
+      "q3": 765.625
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "miss_pct",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "buffer_peak_bytes",
+      "n": 1,
+      "median": 10502144,
+      "q1": 10502144.0,
+      "q3": 10502144.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "submissions_per_msg",
+      "n": 1,
+      "median": 2.1039,
+      "q1": 2.1039,
+      "q3": 2.1039
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "notifications_per_msg",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "win32_calls_per_msg",
+      "n": 1,
+      "median": 6.5094,
+      "q1": 6.5094,
+      "q3": 6.5094
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migrations",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "rollbacks",
+      "n": 1,
+      "median": 0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "migration_pause_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "controller_us",
+      "n": 1,
+      "median": 9.7,
+      "q1": 9.7,
+      "q3": 9.7
+    },
+    {
+      "variant": "threshold-migration",
+      "workload": "steady",
+      "size": 256,
+      "metric": "feedback_us",
+      "n": 1,
+      "median": 0.0,
+      "q1": 0.0,
+      "q3": 0.0
+    }
+  ],
+  "paired_p99": [
+    {
+      "treatment": "jaco",
+      "baseline": "independent",
+      "workload": "bursty",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": 4546.799000000001,
+      "ci95_low": null,
+      "ci95_high": null
+    },
+    {
+      "treatment": "predictive",
+      "baseline": "jaco",
+      "workload": "bursty",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": -3730.9540000000006,
+      "ci95_low": null,
+      "ci95_high": null
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "predictive",
+      "workload": "bursty",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": -1420.0339999999997,
+      "ci95_low": null,
+      "ci95_high": null
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "fixed-calibrated",
+      "workload": "bursty",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": 1370.0160000000005,
+      "ci95_low": null,
+      "ci95_high": null
+    },
+    {
+      "treatment": "jaco",
+      "baseline": "independent",
+      "workload": "steady",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": -180.64000000000004,
+      "ci95_low": null,
+      "ci95_high": null
+    },
+    {
+      "treatment": "predictive",
+      "baseline": "jaco",
+      "workload": "steady",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": 630.548,
+      "ci95_low": null,
+      "ci95_high": null
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "predictive",
+      "workload": "steady",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": -213.17300000000012,
+      "ci95_low": null,
+      "ci95_high": null
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "fixed-calibrated",
+      "workload": "steady",
+      "size": 256,
+      "n": 1,
+      "median_p99_delta_us": 588.141,
+      "ci95_low": null,
+      "ci95_high": null
+    }
+  ],
+  "calibration_sha256": "51fd81dcd9dcf3451a4f11b3351fa82b694ecc8c6c3a7c293864a66ea718459a",
+  "executable_sha256": "ec2a1c42b446b1c71ce26c5a1bccc59a4c3a9cdffd8a4c12a5924cb0b0139537",
+  "warmup": "separate 10% process run; measured controller starts cold",
+  "power_mode": "unrecorded"
+}

@@ -1,5 +1,6 @@
 #include "kernivex/runtime/data_session.hpp"
 #include "kernivex/runtime/log_records.hpp"
+#include "kernivex/runtime/migration.hpp"
 #include "kernivex/protocol/crc32.hpp"
 #include <limits>
 #include <algorithm>
@@ -69,7 +70,7 @@ core::Result<std::unique_ptr<transport::ITransport>> begin_data(process::Produce
 core::Result<Digest> finish_data(process::ProducerSession& session, transport::ITransport& data,
     Digest expected, process::Deadline d) {
     if (session.state() != process::State::running || !session.control()) return state_error();
-    const protocol::FrameView eos{{Type::end_of_stream, initial_epoch, expected.count, 0}, {}};
+    const protocol::FrameView eos{{Type::end_of_stream, session.epoch(), expected.count, 0}, {}};
     auto step = data.send_batch(std::span(&eos, 1), d);
     if (!step) return step.error();
     step = data.shutdown_send(d);
@@ -77,7 +78,7 @@ core::Result<Digest> finish_data(process::ProducerSession& session, transport::I
     auto frame = session.control()->receive(d);
     if (!frame) return frame.error();
     if (frame.value().fields.type == Type::error) return decode_peer_error(frame.value().payload);
-    if (frame.value().fields.type != Type::feedback || frame.value().fields.epoch != initial_epoch)
+    if (frame.value().fields.type != Type::feedback || frame.value().fields.epoch != session.epoch())
         return invalid("expected final FEEDBACK");
     auto received = decode_feedback(frame.value().payload);
     if (!received) return received.error();
@@ -90,12 +91,12 @@ core::Result<Digest> finish_data(process::ProducerSession& session, transport::I
 core::Result<MeasurementReport> finish_measured(process::ProducerSession& session, transport::ITransport& data,
     Digest expected,std::uint64_t payload_bytes,process::Deadline d) {
     if (session.state()!=process::State::running||!session.control()) return state_error();
-    const protocol::FrameView eos{{Type::end_of_stream,initial_epoch,expected.count,0},{}};
+    const protocol::FrameView eos{{Type::end_of_stream,session.epoch(),expected.count,0},{}};
     auto step=data.send_batch(std::span(&eos,1),d); if(!step) return step.error();
     step=data.shutdown_send(d); if(!step) return step.error();
     auto frame=session.control()->receive(d); if(!frame) return frame.error();
     if(frame.value().fields.type==Type::error) return decode_peer_error(frame.value().payload);
-    if(frame.value().fields.type!=Type::feedback||frame.value().fields.epoch!=initial_epoch) return invalid("expected measured FEEDBACK");
+    if(frame.value().fields.type!=Type::feedback||frame.value().fields.epoch!=session.epoch()) return invalid("expected measured FEEDBACK");
     auto report=decode_measurement(frame.value().payload); if(!report) return report.error();
     if(report.value().count!=expected.count||report.value().checksum!=expected.checksum||report.value().payload_bytes!=payload_bytes)
         return invalid("measured consumer count, bytes or checksum mismatch");
@@ -137,12 +138,18 @@ core::Result<void> consume_session(process::ConsumerSession& session, const memo
     LogSummary logs;
     telemetry::ProcessMeter meter;
     MeasurementReport report;
-    const auto baseline=data.value()->stats();
+    EpochCounters counters; counters.baseline=data.value()->stats();
     if(measured) { step=meter.sample(budget); if(!step) return step.error(); }
     for (;;) {
         frame = data.value()->receive(d);
         if (!frame) return frame.error();
         auto& f = frame.value();
+        if(f.fields.epoch!=session.epoch())return invalid("wrong committed epoch");
+        if(f.fields.type==Type::migration_mark) {
+            if(!measured||!measured->migration||!f.payload.empty()||f.fields.enqueue_qpc||f.fields.sequence!=order.last())return invalid("unexpected migration rendezvous");
+            step=migrate_consumer(session,data.value(),budget,counters,order.last(),d);if(!step)return step.error();
+            continue;
+        }
         if (f.fields.type == Type::end_of_stream) {
             if (!f.payload.empty() || f.fields.sequence != order.last() || digest.count != order.last())
                 return invalid("EOS boundary mismatch");
@@ -153,11 +160,11 @@ core::Result<void> consume_session(process::ConsumerSession& session, const memo
             if(!measured||!measured->interval_feedback||!f.payload.empty()||f.fields.enqueue_qpc||f.fields.sequence!=order.last()||!sample.count)
                 return invalid("unexpected interval sample marker");
             const auto bytes=encode_interval({digest.count,sample.count,sample.p99});
-            step=session.control()->send(Type::feedback,initial_epoch,bytes,d);if(!step)return step.error();
+            step=session.control()->send(Type::feedback,session.epoch(),bytes,d);if(!step)return step.error();
             interval=telemetry::Histogram{};continue;
         }
         if (f.fields.type != Type::data) return invalid("unexpected data-plane type before EOS");
-        step = order.accept(f.fields, initial_epoch);
+        step = order.accept(f.fields, session.epoch());
         if (!step) return step.error();
         digest.add(f.fields.sequence, f.payload);
         if(measured) {
@@ -184,16 +191,16 @@ core::Result<void> consume_session(process::ConsumerSession& session, const memo
         if(!digest.count||(!measured->variable_count&&digest.count!=measured->messages)) return invalid("measured EOS before expected count");
         step=meter.sample(budget); if(!step) return step.error();
         report.count=digest.count;report.checksum=digest.checksum;report.latency=hist.summary();
-        report.process=meter.stats();report.counters=counter_delta(data.value()->stats(),baseline);
+        report.process=meter.stats();report.counters=counters.total(*data.value());
         const auto feedback=encode_measurement(report);
-        step=session.control()->send(Type::feedback,initial_epoch,feedback,d);
+        step=session.control()->send(Type::feedback,session.epoch(),feedback,d);
         if(!step)return step.error();
         if(measured->log_records) {
-            const auto summary=encode_log_summary(logs);step=session.control()->send(Type::feedback,initial_epoch,summary,d);
+            const auto summary=encode_log_summary(logs);step=session.control()->send(Type::feedback,session.epoch(),summary,d);
         }
     } else {
         const auto feedback=encode_feedback(digest);
-        step=session.control()->send(Type::feedback,initial_epoch,feedback,d);
+        step=session.control()->send(Type::feedback,session.epoch(),feedback,d);
     }
     if (!step) return step.error();
     // Keep transport open until producer has received feedback. The TCP FIN and

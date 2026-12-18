@@ -10,7 +10,7 @@ inline constexpr std::size_t max_frame = 16 * 1024;
 inline constexpr std::size_t max_payload = max_frame - header_size;
 enum class Channel { data, control };
 enum class Type : std::uint16_t {
-    data = 1, auth, drain_mark, end_of_stream, sample_mark = 0x10,
+    data = 1, auth, drain_mark, end_of_stream, sample_mark = 0x10, migration_mark = 0x11,
     hello = 0x100, hello_ack, feedback, migrate_propose, migrate_prepared,
     migrate_nack, drained, commit, commit_ack, abort, abort_ack, shutdown,
     shutdown_ack, error, data_offer, data_ready

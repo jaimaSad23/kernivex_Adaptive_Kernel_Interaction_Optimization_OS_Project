@@ -209,3 +209,19 @@ M09 author CTest: 151/151 passed. M10/M10B FR-40–46 implementation awaiting na
 
 
 M10/M10B native checkpoint (author log `Pasted text(9).txt`): 164/164 tests passed (18.41 s); actual ring backend produced 20 reads, 5 submissions, 20 completions, no IOCP completion or fallback. FR-70 selected I/O counters remain scoped; no measured NT syscall claim. M11 FR-75 log processing and M12 FR-32/33/36 adaptive batching and calibrated guard are now implemented and await native verification (178 expected cases). Interval feedback uses a synchronous boundary barrier and thus has measurable overhead; real comparative evaluation and M13+ remain pending.
+
+
+M12 native gate passed on author's Windows laptop: 178/178 (23.19 s).
+FR-75 demo and DRAB FR-32/33/36 verified in the reported cases. M13
+FR-50–54 implemented and native verification pending. FR-51 rollback
+requires old data and control integrity; otherwise abort rather than resume
+uncertain state. FR-52 ambiguous commit exit 6 tested by planned native
+fault test. Threshold constants provisional until M15 calibration.
+
+
+M13 native gate passed: 191/191 full, 13/13 M13. FR-50–54 verified in tested
+conditions; handle test tolerated +3 parent handles within +4 tolerance.
+M14 FR-55 implemented (strict benefit margin, hysteresis, per-pair measured
+migration cost EWMA, cooldown and rollback backoff) with provisional
+cost/rate estimates. Native M14 verification pending; fitted uncertainty
+and calibrated objective are later milestones.

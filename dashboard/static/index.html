@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KERNIVEX | Benchmark results</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark">K</span><div><strong>KERNIVEX</strong><small>Windows IPC optimization</small></div></div><span class="local">● Local · Read only</span></header>
+<main>
+<div class="heading"><div><p class="eyebrow">PERFORMANCE EVALUATION</p><h1>Benchmark results</h1></div><label>Experiment<select id="experiment"></select></label></div>
+<p id="status" role="status">Loading curated experiments…</p>
+<section id="content" hidden>
+<div class="cards">
+<article><span>Accepted runs</span><strong id="accepted">—</strong><small>Integrity-checked measurements</small></article>
+<article><span>Workloads</span><strong id="workloads">—</strong><small>Measured workload types</small></article>
+<article><span>Policies</span><strong id="policies">—</strong><small>Comparison configurations</small></article>
+<article><span>Kernel ETW</span><strong class="muted">Unavailable</strong><small>Probe blocked · Win32 5</small></article>
+</div>
+<section class="panel">
+<div class="section-title"><div><h2>Policy comparison</h2><p>Median across evaluation seeds; whiskers show the interquartile range.</p></div></div>
+<div class="filters"><label>Workload<select id="workload"></select></label><label>Payload<select id="size"></select></label><label>Metric<select id="metric"></select></label></div>
+<div class="chart-header"><span>Policy</span><span id="axislabel"></span></div>
+<div id="chart"></div>
+</section>
+<section class="panel">
+<div class="section-title"><div><h2>Paired P99 differences</h2><p>Treatment minus baseline · negative favors treatment · paired 95% bootstrap interval</p></div></div>
+<div class="table-scroll"><table><thead><tr><th>Treatment</th><th>Baseline</th><th>Pairs</th><th>Median Δ (µs)</th><th>95% interval (µs)</th><th>Interpretation</th></tr></thead><tbody id="pairs"></tbody></table></div>
+</section>
+<section class="panel"><h2>Experiment conditions</h2><dl id="meta"></dl></section>
+</section>
+</main>
+<footer>KERNIVEX · CSE323 Operating Systems · Native measured results</footer>
+</body></html>

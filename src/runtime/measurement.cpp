@@ -23,7 +23,7 @@ std::uint64_t get(std::span<const std::uint8_t> b,std::size_t& offset) noexcept 
 }
 core::Error invalid(const char* msg) { return core::Error::kernivex("measurement",msg,exit_code::kIntegrityFailure); }
 bool valid(MeasurementConfig c) {
-    return c.messages>=1&&c.messages<=10000000&&c.deadline_us<=10000000&&c.consumer_delay_us<=100000&&c.timeout_s>=1&&c.timeout_s<=3600&&(!c.variable_count||c.log_records)&&(!c.log_records||c.messages<=5000000);
+    return c.messages>=1&&c.messages<=10000000&&c.deadline_us<=10000000&&c.consumer_delay_us<=100000&&c.timeout_s>=1&&c.timeout_s<=3600&&(!c.migration||!c.iocp)&&(!c.variable_count||c.log_records)&&(!c.log_records||c.messages<=5000000);
 }
 static_assert(MeasuredOffer{}.size()==12+6*8);
 static_assert(MeasuredFeedback{}.size()==(1+4+latency_fields.size()+process_fields.size()+counter_fields.size())*8);
@@ -33,19 +33,19 @@ core::Result<MeasuredOffer> encode_measured_offer(transport::Offer o,Measurement
     auto base=transport::encode_offer(o); if(!base) return base.error();
     MeasuredOffer b{}; std::copy(base.value().begin(),base.value().end(),b.begin());
     std::size_t i=12;
-    const std::uint64_t flags=(c.iocp?1u:0u)|(c.log_records?2u:0u)|(c.variable_count?4u:0u)|(c.interval_feedback?8u:0u);
-    put(b,i,flags>1?3:2);put(b,i,c.messages);put(b,i,c.deadline_us);put(b,i,c.consumer_delay_us);put(b,i,c.timeout_s);put(b,i,flags);
+    const std::uint64_t flags=(c.iocp?1u:0u)|(c.log_records?2u:0u)|(c.variable_count?4u:0u)|(c.interval_feedback?8u:0u)|(c.migration?16u:0u);
+    put(b,i,flags>15?4:flags>1?3:2);put(b,i,c.messages);put(b,i,c.deadline_us);put(b,i,c.consumer_delay_us);put(b,i,c.timeout_s);put(b,i,flags);
     return b;
 }
 core::Result<MeasurementConfig> decode_measured_config(std::span<const std::uint8_t> b) {
     if(b.size()!=52&&b.size()!=MeasuredOffer{}.size()) return invalid("wrong measured offer size");
     auto o=transport::decode_offer(b.first(12)); if(!o) return o.error();
     std::size_t i=12; const auto version=get(b,i);
-    if((b.size()==52&&version!=1)||(b.size()==60&&version!=2&&version!=3)) return invalid("unknown measurement version");
+    if((b.size()==52&&version!=1)||(b.size()==60&&version!=2&&version!=3&&version!=4)) return invalid("unknown measurement version");
     MeasurementConfig c{get(b,i),get(b,i),get(b,i),get(b,i)};
     if(version>=2) {
-        const auto flags=get(b,i);if(flags>(version==2?1u:15u)) return invalid("invalid measurement flags");
-        c.iocp=(flags&1)!=0;c.log_records=(flags&2)!=0;c.variable_count=(flags&4)!=0;c.interval_feedback=(flags&8)!=0;
+        const auto flags=get(b,i);if(flags>(version==2?1u:version==3?15u:31u)) return invalid("invalid measurement flags");
+        c.iocp=(flags&1)!=0;c.log_records=(flags&2)!=0;c.variable_count=(flags&4)!=0;c.interval_feedback=(flags&8)!=0;c.migration=(flags&16)!=0;
     }
     if(!valid(c)||(c.iocp&&o.value().kind==transport::Kind::shm)) return invalid("invalid measured offer fields");
     return c;
@@ -110,6 +110,10 @@ core::Result<std::uint64_t> calibrate_timer_overshoot(process::Deadline d) {
     }
     return worst;
 }
+transport::Stats counter_sum(transport::Stats a,transport::Stats b) noexcept {
+    for(auto f:counter_fields) a.*f+=b.*f;
+    return a;
+}
 transport::Stats counter_delta(transport::Stats a,transport::Stats b) noexcept {
     for(auto f:counter_fields) a.*f-=b.*f; // monotonic counters, same endpoint snapshots
     return a;
@@ -134,7 +138,7 @@ core::Result<void> wait_until_qpc(core::QpcTicks target,process::Deadline d,std:
     }
 }
 core::Error decode_peer_error(std::span<const std::uint8_t> b) {
-    if(b.size()!=1||(b[0]!=exit_code::kRuntimeError&&b[0]!=exit_code::kIntegrityFailure&&b[0]!=exit_code::kTimeout))
+    if(b.size()!=1||(b[0]!=exit_code::kRuntimeError&&b[0]!=exit_code::kIntegrityFailure&&b[0]!=exit_code::kTimeout&&b[0]!=exit_code::kMigrationAmbiguous))
         return invalid("malformed peer ERROR");
     return core::Error::kernivex("consumer","reported failure (details on stderr)",b[0]);
 }

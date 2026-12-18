@@ -21,7 +21,7 @@ HelloPayload hello_payload(const Identity& identity) noexcept;
 core::Result<Identity> decode_hello(const protocol::FrameView& frame, const SessionId& expected);
 core::Result<void> validate_hello_ack(const protocol::FrameView& frame, const Identity& expected);
 core::Result<void> validate_shutdown(const protocol::FrameView& frame, protocol::Type expected_type,
-                                      const SessionId& expected);
+                                      const SessionId& expected, std::uint32_t epoch = initial_epoch);
 
 class ProducerSession {
 public:
@@ -31,6 +31,9 @@ public:
     static core::Result<std::unique_ptr<ProducerSession>> start(
         const std::filesystem::path& consumer_exe, const memory::Budget& budget, Deadline deadline);
     [[nodiscard]] State state() const noexcept { return lifecycle_.state(); }
+    [[nodiscard]] std::uint32_t epoch() const noexcept { return epoch_; }
+    // Migration engine only, after a validated COMMIT/ACK.
+    void commit_epoch(std::uint32_t epoch) noexcept { epoch_=epoch; }
     [[nodiscard]] const Identity& identity() const noexcept { return identity_; }
     [[nodiscard]] DWORD child_pid() const noexcept { return child_ ? child_->pid() : 0; }
     [[nodiscard]] HANDLE child_handle() const noexcept { return child_ ? child_->handle() : nullptr; }
@@ -44,6 +47,7 @@ private:
     ProducerSession() = default;
     Identity identity_{};
     Lifecycle lifecycle_;
+    std::uint32_t epoch_=initial_epoch;
     std::unique_ptr<ChildProcess> child_;
     std::unique_ptr<ControlChannel> control_;
 };
@@ -56,6 +60,9 @@ public:
     static core::Result<std::unique_ptr<ConsumerSession>> start(
         const SessionId& id, const memory::Budget& budget, Deadline deadline);
     [[nodiscard]] State state() const noexcept { return lifecycle_.state(); }
+    [[nodiscard]] std::uint32_t epoch() const noexcept { return epoch_; }
+    // Migration engine only, after a validated COMMIT/ACK.
+    void commit_epoch(std::uint32_t epoch) noexcept { epoch_=epoch; }
     [[nodiscard]] const Identity& identity() const noexcept { return identity_; }
     [[nodiscard]] ControlChannel* control() noexcept { return control_.get(); }
     core::Result<void> mark_running();
@@ -68,6 +75,7 @@ private:
     ConsumerSession() = default;
     Identity identity_{};
     Lifecycle lifecycle_;
+    std::uint32_t epoch_=initial_epoch;
     std::unique_ptr<ControlChannel> control_;
 };
 }

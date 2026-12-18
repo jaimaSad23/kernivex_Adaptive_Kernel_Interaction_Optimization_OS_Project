@@ -85,3 +85,7 @@ desktop.ini
 # Keep each curated file small (guideline: under 1 MB).
 !results/curated/
 !results/curated/**
+
+# M15: machine-specific generated calibration and full native evidence.
+benchmarks/calibration/default.json
+benchmarks/calibration/*.runs.jsonl
