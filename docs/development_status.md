@@ -679,3 +679,22 @@ Because the socket send path changed, the M16-M18 socket measurements describe t
 
 New tests: `m03_frame_header_only_matches_encode`, `m06_socket_gather_large_batches`, `m10_file_batched_completion_retrieval`. Run `scripts/verify_stage_a.ps1`; the expected CTest count is 225 (222 + 3).
 
+## 26. Proposal gap-closing, Stage B (UNVERIFIED until the Windows run)
+
+- Controlled CPU and memory contention (proposal section 16): `--contention none|cpu|memory` on `kernivex_bench` and `kernivex_demo`. The load runs in a separate helper program, `kernivex_load.exe`, started inside a Job object with KILL_ON_JOB_CLOSE (it cannot outlive the benchmark) and with its own time limit. The helper is separate so that it does not distort the producer's CPU readings or the CPU deltas CAMO measures around a migration. CPU: half of the logical processors, normal priority, integer busy loops. Memory: at most 4 threads, 32 MiB each (at most 128 MiB), pseudo-random cache-line stride. There is a fixed 300 ms settle time before the measured run. No elevation, no priority boost. The JSON has a `contention` object (kind, helper_threads, mib_per_thread).
+- Ablations (docs/testing.md section 6.2): `--ablation no-prediction` (A1: JACO-X decides from the last observed rate and size instead of the Holt forecast, keeping the uncertainty interval around it), `no-migration` (A5: only settings on the current transport are candidates), `no-hysteresis` (A6: no 5 percent improvement margin and no 3-window streak for local setting changes; CAMO's own migration admission and cooldown are NOT removed, because they protect against migration thrashing). A2, A3 and A4 already existed.
+- Decision overhead (section 17): the runtime already reported `controller.overhead_us_total` and `decisions`. The analyzer now derives `controller_us_per_decision`.
+- Experiment profiles `ablation` (420 runs: fixed-calibrated, jaco-x and five ablations, 6 workloads, 2 sizes, 5 seeds) and `contention` (270 runs: static x3, fixed-calibrated, camo, jaco-x, each under none/cpu/memory, 3 workloads). The `standard` profile is unchanged, so M18 results stay comparable. Run them with `scripts/verify_m18.ps1 -ProfileName ablation` or `contention`.
+
+Not claimed: no hypothesis result. Whether the ablations help or hurt is decided only by the measured runs.
+
+New tests: 8 in `stageb_*` plus 6 CLI tests (label `stageb`). Run `scripts/verify_stage_b.ps1`; the expected CTest count is 239 (225 + 14).
+
+## 27. Proposal gap-closing, Stage C1 (UNVERIFIED until the Windows run)
+
+- RQ5 (proposal section 15): `scripts/run_demo_comparison.py` runs the real log-processing demo (`kernivex_demo`) on the same generated log under static pipe/socket/shm, the calibrated fixed configuration, DRAB, CAMO, independent optimization and JACO-X. It first checks that every variant produced the identical application result (line, severity and status-code counts, checksum), then reports median end-to-end time and IPC P99 with paired bootstrap intervals against the conventional mechanisms and the fixed reference. Verdicts are "better", "worse" or "inconclusive" from measured runs only.
+- Performance-regression tests (section 19), count based so that they do not depend on machine speed: batching must at least halve the producer's data-moving calls and not increase total API calls (pipe and socket); repeated runs must not leak handles (at most 4 more than after a warm-up run); the demo result must be identical across mechanisms.
+- Tests: 3 new (`stagec1_*`, label `stagec1`) and 4 new Python tests inside `m18_experiment_tools`. Expected CTest count 242. Run `scripts/verify_stage_c1.ps1` (add `-Full` for the 5-seed, 200000-line RQ5 measurement).
+
+Not claimed: no RQ5 outcome is stated until the measured run exists.
+

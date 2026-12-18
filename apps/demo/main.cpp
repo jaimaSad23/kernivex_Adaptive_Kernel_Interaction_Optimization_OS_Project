@@ -15,7 +15,7 @@ using core::OptionSpec;using core::OptionKind;
 constexpr std::array options{
     OptionSpec{"--help","-h"},OptionSpec{"--version",""},OptionSpec{"--json",""},
     OptionSpec{"--input","",OptionKind::String},OptionSpec{"--generate-lines","",OptionKind::Integer,1,5000000},
-    OptionSpec{"--weight","",OptionKind::String},OptionSpec{"--ablation","",OptionKind::String},OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
+    OptionSpec{"--weight","",OptionKind::String},OptionSpec{"--ablation","",OptionKind::String},OptionSpec{"--contention","",OptionKind::String},OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
     OptionSpec{"--exec","",OptionKind::String},OptionSpec{"--notify","",OptionKind::String},OptionSpec{"--calibration","",OptionKind::String},
     OptionSpec{"--file-backend","",OptionKind::String},OptionSpec{"--queue-depth","",OptionKind::Integer,1,16},
     OptionSpec{"--seed","",OptionKind::Integer,0,(std::numeric_limits<std::int64_t>::max)()},
@@ -33,7 +33,7 @@ void help(){std::printf(
     "  --batch N --max-wait-us N --deadline-us N --seed N --timeout-s N\n"
     "  --notify per-message|per-batch|sleep-flag|grouped (SHM only)\n"
     "  --calibration PATH (measured model for CAMO and M16 modes)\n"
-    "  --weight TERM-half|TERM-double (JACO-X sensitivity study)\n  --ablation none|no-depth|no-notify|no-uncertainty (JACO-X)\n  --json --help --version\n"
+    "  --weight TERM-half|TERM-double (JACO-X sensitivity study)\n  --ablation none|no-depth|no-notify|no-uncertainty|no-prediction|no-migration|no-hysteresis (JACO-X)\n  --contention none|cpu|memory\n  --json --help --version\n"
     "Records are LF/CRLF-delimited bytes, including newline; final unterminated line accepted.\n"
     "Example: INFO status=200 latency_us=150 request=1\n"
     "Unknown fields are counted; empty files and lines longer than 16344 bytes are rejected.\n",

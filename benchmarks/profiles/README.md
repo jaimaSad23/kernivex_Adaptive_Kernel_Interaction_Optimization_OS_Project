@@ -18,3 +18,15 @@ python scripts/run_benchmarks.py --profile standard --output results/raw/study1
 python scripts/analyze_results.py --input results/raw/study1 --output results/curated/study1
 ```
 summary.json is the machine-readable analysis for the dashboard. runs.csv records per-run metrics, groups.csv records median/Q1/Q3, paired_p99.csv records seed-paired differences and intervals, report.md summarizes coverage and comparisons. Raw records and stdout/stderr stay in the experiment folder. Missing forecast data stays empty. The percentile bootstrap uses resampled matched seed differences and the median with 2000 draws. With one seed the interval is empty. Metadata and native evidence must accompany performance claims.
+
+## Stage B profiles
+
+`ablation` (420 cells) repeats the proposal section 18 component comparisons over 5 seeds: fixed-calibrated, jaco-x, and jaco-x with each of no-prediction, no-uncertainty, no-notify, no-migration, no-hysteresis. The analyzer compares every `jaco-x-*` variant with `jaco-x`.
+
+`contention` (270 cells) runs static-pipe/socket/shm, fixed-calibrated, camo and jaco-x with no, CPU and memory contention (`variant@none`, `variant@cpu`, `variant@memory`). The analyzer compares each loaded variant with the same variant without load, and camo/jaco-x with fixed-calibrated under each load.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_m18.ps1 -ProfileName ablation
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_m18.ps1 -ProfileName contention
+```
+

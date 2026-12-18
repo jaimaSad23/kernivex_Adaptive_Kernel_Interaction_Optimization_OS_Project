@@ -159,6 +159,7 @@ add_library(kernivex STATIC
     src/runtime/data_session.cpp
     src/runtime/measurement.cpp
     src/runtime/benchmark.cpp
+    src/runtime/contention.cpp
     src/runtime/log_records.cpp
     src/optimization/drab.cpp
     src/optimization/threshold.cpp
@@ -202,8 +203,11 @@ target_link_libraries(kernivex_demo PRIVATE kernivex)
 
 add_executable(kernivex_consumer apps/consumer/main.cpp)
 target_link_libraries(kernivex_consumer PRIVATE kernivex)
-add_dependencies(kernivex_bench kernivex_consumer)
-add_dependencies(kernivex_demo kernivex_consumer)
+# Controlled CPU/memory contention helper (started only by the benchmark, in a Job object).
+add_executable(kernivex_load apps/load/main.cpp)
+target_link_libraries(kernivex_load PRIVATE kernivex_options)
+add_dependencies(kernivex_bench kernivex_consumer kernivex_load)
+add_dependencies(kernivex_demo kernivex_consumer kernivex_load)
 
 # -----------------------------------------------------------------------------
 # 7. Standalone capability probe (probes/ is also buildable on its own:

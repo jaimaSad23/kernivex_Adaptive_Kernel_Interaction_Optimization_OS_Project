@@ -171,7 +171,13 @@ core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& a) {
     if(auto opt=a.string_value("--ablation")) {
         if(c.mode!=Mode::jaco_x)return usage("--ablation requires jaco-x");
         c.ablation=*opt;
-        if(c.ablation!="none"&&c.ablation!="no-depth"&&c.ablation!="no-notify"&&c.ablation!="no-uncertainty")return usage("unknown ablation");
+        bool known=false;
+        for(const char* name:{"none","no-depth","no-notify","no-uncertainty","no-prediction","no-migration","no-hysteresis"})
+            if(c.ablation==name)known=true;
+        if(!known)return usage("unknown ablation");
+    }
+    if(auto text=a.string_value("--contention")) {
+        if(!parse_contention(*text,c.contention))return usage("unknown contention kind (none|cpu|memory)");
     }
     if(auto path=a.string_value("--calibration")) {
         if(!cost_gated(c.mode)||path->empty())return usage("--calibration requires CAMO or an M16 mode and a nonempty path");
@@ -210,6 +216,7 @@ core::Result<BenchConfig> parse_bench_config(const core::CliParseResult& a) {
 }
 static core::Result<BenchResult> run_pipeline(BenchConfig c,const DemoSource* source) {
     if(c.ablation=="no-depth"&&(!source||!source->input))return usage("no-depth requires file input");
+    if(c.contention<ContentionKind::none||c.contention>ContentionKind::memory)return usage("invalid contention kind");
     c.measurement.interval_feedback=drab_batching(c.mode)||joint(c.mode);
     c.measurement.migration=migrating(c.mode);
     c.measurement.log_records=source!=nullptr;
@@ -262,6 +269,8 @@ static core::Result<BenchResult> run_pipeline(BenchConfig c,const DemoSource* so
     options.weight_scales=c.weight_scales;
     options.extended=extended;options.use_uncertainty=c.ablation!="no-uncertainty";
     options.fixed_notify=c.ablation=="no-notify";
+    options.allow_migration=c.ablation!="no-migration";
+    options.hysteresis=c.ablation!="no-hysteresis";
     if(extended&&source&&source->input&&c.ablation!="no-depth")options.max_depth=std::min(8u,source->file_depth);
     if(options.fixed_notify&&c.kind==transport::Kind::shm)active.notify=transport::Notify::per_batch;
     auto notify=extended?active.notify:c.notify;
@@ -277,6 +286,10 @@ static core::Result<BenchResult> run_pipeline(BenchConfig c,const DemoSource* so
     memory::Budget budget;
     memory::BufferPool pool(budget,benchmark_pool_slots);
     memory::BoundedQueue queue(benchmark_queue_capacity);
+    // Controlled contention (section 16): separate helper process, stopped when this run ends.
+    auto load=ContentionLoad::start(c.contention,static_cast<std::uint32_t>(c.measurement.timeout_s+10));
+    if(!load)return load.error();
+    if(load.value())result.contention=load.value()->info();
     auto exe=process::sibling_executable(L"kernivex_consumer.exe"); if(!exe) return exe.error();
     auto started=process::ProducerSession::start(exe.value(),budget,(std::min)(d,process::after(process::startup_timeout)));
     if(!started) return started.error();
@@ -515,11 +528,16 @@ static core::Result<BenchResult> run_pipeline(BenchConfig c,const DemoSource* so
                         approved_setting.reset();
                         const bool ready=table&&result.forecast&&(c.mode==Mode::jaco||result.forecast->ready);
                         if(ready) {
-                            const bool reactive=c.mode==Mode::jaco;
+                            // A1 no-prediction: JACO-X decides from the last observed rate and size.
+                            const bool reactive=c.mode==Mode::jaco||c.ablation=="no-prediction";
                             model_rate=reactive?observed_rate:result.forecast->rate;
                             model_size=reactive?size:result.forecast->mean_size;
                             issued_forecast=true;
                             options.lower_rate=result.forecast->lower;options.upper_rate=result.forecast->upper;
+                            if(c.ablation=="no-prediction") { // keep the interval around the observed point rate valid
+                                options.lower_rate=(std::min)(options.lower_rate,model_rate);
+                                options.upper_rate=(std::max)(options.upper_rate,model_rate);
+                            }
                             if(extended)for(std::size_t i=0;i<read_group_us.size();++i)options.read_group_us[i]=read_group_us[i].load(std::memory_order_relaxed);
                             auto decision=joint_policy.choose(*table,camo,active,c.batch,c.max_wait_us,c.measurement.deadline_us,
                                 model_rate,model_size,*elapsed/1000,options);
@@ -672,12 +690,14 @@ std::string bench_json(const BenchConfig& c,const BenchResult& r) {
         .key("byte_cap").uint_value(batch_byte_cap).key("send_wall_ns").uint_value(r.send_wall_ns).end_object();
     j.key("migration").begin_object().key("count").uint_value(r.migration.count).key("rollbacks").uint_value(r.migration.rollbacks)
         .key("pause_us_total").double_value(static_cast<double>(r.migration.pause_ns)/1000).key("transport_end").string_value(transport::name(r.migration.final_kind)).key("queue_backpressure_events").uint_value(r.queue_backpressure_events).end_object();
+        j.key("contention").begin_object().key("kind").string_value(name(r.contention.kind)).key("helper_threads").uint_value(r.contention.threads)
+        .key("mib_per_thread").uint_value(r.contention.mib_per_thread).key("separate_process").bool_value(r.contention.kind!=ContentionKind::none).end_object();
     j.key("controller").begin_object().key("decisions").uint_value(r.decisions).key("overhead_us_total").double_value(static_cast<double>(r.controller_ns)/1000)
         .key("feedback_us_total").double_value(static_cast<double>(r.feedback_ns)/1000).key("timer_overshoot_us").uint_value(r.timer_overshoot_us)
         .key("deadline_guard_flushes").uint_value(r.deadline_guard_flushes).key("final_batch").uint_value(r.final_batch).key("final_wait_us").uint_value(r.final_wait_us).end_object();
     if(cost_gated(c.mode)){camo_json(j,r,c.mode,c.mode==Mode::jaco_x&&c.ablation!="no-uncertainty");forecast_json(j,r);}
     if(joint(c.mode))j.key("joint_policy").begin_object()
-        .key("rate_input").string_value(c.mode==Mode::jaco?"last_observed":"holt_point")
+        .key("rate_input").string_value((c.mode==Mode::jaco||c.ablation=="no-prediction")?"last_observed":"holt_point")
         .key("weight").string_value(c.weight).key("ablation").string_value(c.ablation).key("final_read_depth").uint_value(r.final_depth)
         .key("final_notify").string_value(r.migration.final_kind==transport::Kind::shm?transport::name(r.final_notify):"kernel")
         .key("uncertainty_enabled").bool_value(c.mode==Mode::jaco_x&&c.ablation!="no-uncertainty")
@@ -706,11 +726,13 @@ std::string demo_json(const BenchConfig& c,const DemoSource& source,const BenchR
         .key("controller").begin_object().key("decisions").uint_value(r.decisions).key("timer_overshoot_us").uint_value(r.timer_overshoot_us)
         .key("feedback_us_total").double_value(static_cast<double>(r.feedback_ns)/1000).key("overhead_us_total").double_value(static_cast<double>(r.controller_ns)/1000)
         .key("deadline_guard_flushes").uint_value(r.deadline_guard_flushes).key("final_batch").uint_value(r.final_batch).key("final_wait_us").uint_value(r.final_wait_us).end_object();
+    j.key("contention").begin_object().key("kind").string_value(name(r.contention.kind)).key("helper_threads").uint_value(r.contention.threads)
+        .key("mib_per_thread").uint_value(r.contention.mib_per_thread).key("separate_process").bool_value(r.contention.kind!=ContentionKind::none).end_object();
     j.key("migration").begin_object().key("count").uint_value(r.migration.count).key("rollbacks").uint_value(r.migration.rollbacks)
         .key("pause_us_total").double_value(static_cast<double>(r.migration.pause_ns)/1000).key("transport_end").string_value(transport::name(r.migration.final_kind)).key("queue_backpressure_events").uint_value(r.queue_backpressure_events).end_object();
     if(cost_gated(c.mode)){camo_json(j,r,c.mode,c.mode==Mode::jaco_x&&c.ablation!="no-uncertainty");forecast_json(j,r);}
     if(joint(c.mode))j.key("joint_policy").begin_object()
-        .key("rate_input").string_value(c.mode==Mode::jaco?"last_observed":"holt_point")
+        .key("rate_input").string_value((c.mode==Mode::jaco||c.ablation=="no-prediction")?"last_observed":"holt_point")
         .key("weight").string_value(c.weight).key("ablation").string_value(c.ablation).key("final_read_depth").uint_value(r.final_depth)
         .key("final_notify").string_value(r.migration.final_kind==transport::Kind::shm?transport::name(r.final_notify):"kernel")
         .key("uncertainty_enabled").bool_value(c.mode==Mode::jaco_x&&c.ablation!="no-uncertainty")

@@ -21,7 +21,7 @@ using kernivex::core::OptionKind;
 constexpr std::array kSupported{
     OptionSpec{"--help","-h"},OptionSpec{"--version",""},OptionSpec{"--probe-capabilities",""},
     OptionSpec{"--json",""},OptionSpec{"--verbose",""},
-    OptionSpec{"--weight","",OptionKind::String},OptionSpec{"--ablation","",OptionKind::String},OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
+    OptionSpec{"--weight","",OptionKind::String},OptionSpec{"--ablation","",OptionKind::String},OptionSpec{"--contention","",OptionKind::String},OptionSpec{"--mode","",OptionKind::String},OptionSpec{"--transport","",OptionKind::String},
     OptionSpec{"--workload","",OptionKind::String},OptionSpec{"--exec","",OptionKind::String},
     OptionSpec{"--notify","",OptionKind::String},OptionSpec{"--calibration","",OptionKind::String},
     OptionSpec{"--messages","",OptionKind::Integer,1,10000000},OptionSpec{"--size","",OptionKind::Integer,1,16344},
@@ -57,7 +57,8 @@ void print_usage() {
         "  --queue-depth 1             Ordered stream; independent reads use 1..16\n"
         "  --timeout-s N               1..3600, default 120\n"
         "  --calibration PATH          Measured calibration JSON for CAMO and M16 modes\n"
-        "  --weight TERM-half|TERM-double (JACO-X sensitivity study)\n  --ablation none|no-notify|no-uncertainty (JACO-X)\n"
+        "  --weight TERM-half|TERM-double (JACO-X sensitivity study)\n  --ablation none|no-depth|no-notify|no-uncertainty|no-prediction|no-migration|no-hysteresis (JACO-X)\n"
+        "  --contention none|cpu|memory  controlled background load in a separate helper process\n"
         "Exit codes: 0 success, 1 runtime error, 2 usage error, 3 integrity failure,\n"
         "            4 timeout, 5 capability unsupported, 6 migration ambiguous.\n"
         "JSON stdout is separate from diagnostic stderr.\n",

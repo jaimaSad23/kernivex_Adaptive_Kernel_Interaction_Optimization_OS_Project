@@ -19,6 +19,8 @@ struct JointDecision {
 struct JointOptions {
     std::array<double,7> weight_scales{1,1,1,1,1,1,1};
     bool extended=false, use_uncertainty=true, fixed_notify=false;
+    // Ablations A5 (no-migration) and A6 (no-hysteresis); see docs/testing.md section 6.2.
+    bool allow_migration=true, hysteresis=true;
     unsigned max_depth=1;
     double lower_rate=0,upper_rate=0;
     // Completed independent read-group wall times at depths 1, 2, 4, 8.

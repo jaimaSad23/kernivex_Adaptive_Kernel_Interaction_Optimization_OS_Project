@@ -30,7 +30,8 @@ def metrics(r):
         miss_pct=100*r['deadline_misses']/n,buffer_peak_bytes=r['memory']['app_buffer_peak_bytes'],
         submissions_per_msg=counts['submissions']/n, notifications_per_msg=counts['notifications']/n,
         win32_calls_per_msg=counts['win32_calls']/n,migrations=m['count'],rollbacks=m['rollbacks'],
-        migration_pause_us=m['pause_us_total'],controller_us=ctl['overhead_us_total'],
+        migration_pause_us=m['pause_us_total'],controller_us=ctl['overhead_us_total'],decisions=ctl.get('decisions',0),
+        controller_us_per_decision=ctl['overhead_us_total']/ctl['decisions'] if ctl.get('decisions') else None,
         feedback_us=ctl['feedback_us_total'],forecast_mae_msgs_s=f.get('mean_absolute_error_msgs_per_s') if f.get('errors') else None,
         forecast_coverage=f.get('coverage') if f.get('coverage_samples') else None)
     if any(v is not None and (not math.isfinite(v) or v<0) for v in row.values()):
@@ -51,7 +52,13 @@ def summarize(rows):
                 q1=quantile(values,.25),q3=quantile(values,.75)))
     for w,s in sorted({(w,s) for _,w,s in groups}):
         extra=[(variant,'jaco-x') for variant in sorted({key[0] for key in groups}) if variant.startswith('jaco-x-')]
-        for treatment,base in PAIRS+extra:
+        # Contention study: every variant@cpu / variant@memory against the same variant@none,
+        # and the adaptive variants against the fixed reference under each load.
+        names={key[0] for key in groups}
+        loaded=[(v,v.split('@')[0]+'@none') for v in sorted(names) if '@' in v and not v.endswith('@none')]
+        for kind in ('none','cpu','memory'):
+            loaded+=[(m+'@'+kind,'fixed-calibrated@'+kind) for m in ('camo','jaco-x')]
+        for treatment,base in PAIRS+extra+loaded:
             a=groups.get((treatment,w,s),{});b=groups.get((base,w,s),{})
             seeds=sorted(a.keys()&b.keys())
             if not seeds:continue

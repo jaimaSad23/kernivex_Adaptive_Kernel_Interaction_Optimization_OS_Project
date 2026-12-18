@@ -79,7 +79,12 @@ JointDecision JointPolicy::choose(const CalibrationTable& table,Camo& gate,Setti
     Candidate best,local;
     auto current_score=score(current,false);
     if(!std::isfinite(current_score))return fallback();
+    // A6 no-hysteresis: no 5 percent improvement margin and no 3-window streak.
+    const double margin=options.hysteresis?.95:1.0;
+    const unsigned streak_needed=options.hysteresis?3u:1u;
     for(auto kind:kinds)for(unsigned batch:{1u,2u,4u,8u,16u,32u,64u,128u}) {
+        // A5 no-migration: only settings on the current transport are candidates.
+        if(!options.allow_migration&&kind!=current.kind)continue;
         if(batch>batch_cap||batch*(size+protocol::header_size)>65536)continue;
         for(unsigned wait:{0u,50u,100u,250u,500u,1000u,2000u}) {
             if(wait>wait_cap||(deadline_us&&wait*2>deadline_us)||(batch==1&&wait))continue;
@@ -98,11 +103,11 @@ JointDecision JointPolicy::choose(const CalibrationTable& table,Camo& gate,Setti
         }
     }
     if(!std::isfinite(best.score))return fallback();
-    const bool gain=best.score<.95*current_score;
+    const bool gain=best.score<margin*current_score;
     if(!gain){reset();gate.warmup();return decision;}
     if(pending_!=best.setting){pending_=best.setting;gate.restart_candidate();}
     if(local_pending_!=local.setting){local_pending_=local.setting;local_streak_=0;}
-    if(local.score<.95*current_score)++local_streak_;
+    if(local.score<margin*current_score)++local_streak_;
     else local_streak_=0;
     if(best.setting.kind!=current.kind) {
         // Only the optimizer's winning destination is eligible. Keep CAMO's
@@ -114,7 +119,7 @@ JointDecision JointPolicy::choose(const CalibrationTable& table,Camo& gate,Setti
         auto approved=gate.observe(now_us,current.kind,lower,costs,true,eligible);
         if(approved.target){decision.migration=best.setting;reset();return decision;}
     } else gate.warmup();
-    if(local_streak_>=3&&local.score<.95*current_score)decision.local=local.setting;
+    if(local_streak_>=streak_needed&&local.score<margin*current_score)decision.local=local.setting;
     return decision;
 }
 }

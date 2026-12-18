@@ -31,9 +31,10 @@ add_executable(kernivex_tests
     test_m11_m12.cpp
     test_m13_migration.cpp
     test_m14_camo.cpp
-    test_m15_forecast.cpp)
+    test_m15_forecast.cpp
+    test_stage_b.cpp test_stage_c1.cpp)
 target_link_libraries(kernivex_tests PRIVATE kernivex)
-add_dependencies(kernivex_tests kernivex_consumer)
+add_dependencies(kernivex_tests kernivex_consumer kernivex_load)
 
 # --- Unit and capability tests: one CTest test per registered test name -----
 set(KX_UNIT_TESTS
@@ -311,12 +312,6 @@ endforeach()
 
 # Guard against a test written in C++ but never registered here, or listed
 # here but missing in C++: the program compares both lists.
-set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
-    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS} ${KX_M10_TESTS} ${KX_M10B_TESTS} ${KX_M11_TESTS} ${KX_M12_TESTS} ${KX_M13_TESTS} ${KX_M14_TESTS} ${KX_M15_TESTS} ${KX_M16_TESTS} ${KX_M17_TESTS})
-list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
-add_test(NAME unit_test_list_matches
-    COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
-set_tests_properties(unit_test_list_matches PROPERTIES LABELS "unit" TIMEOUT 30)
 
 # --- Command-line contract tests ---------------------------------------------
 set(KX_CLI_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/run_cli_test.cmake")
@@ -431,3 +426,43 @@ add_test(NAME m18_experiment_tools COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOUR
 kx_add_cli_test(cli_m18_weight kernivex_bench "--mode|jaco-x|--weight|latency-double|--messages|128|--json" 0 JSON benchmark)
 kx_add_cli_test(cli_m18_invalid_weight kernivex_bench "--mode|jaco-x|--weight|bogus|--messages|128" 2 STDERR "unknown weight" STDOUT_EMPTY)
 set_tests_properties(m18_experiment_tools cli_m18_weight cli_m18_invalid_weight PROPERTIES LABELS "m18" TIMEOUT 60)
+
+# ---- Gap-closing Stage B: contention workloads and JACO-X ablations A1/A5/A6 ----
+set(KX_STAGE_B_TESTS
+    stageb_contention_helper_lifecycle
+    stageb_run_under_cpu_contention
+    stageb_run_under_memory_contention
+    stageb_policy_no_migration_never_leaves_transport
+    stageb_policy_no_hysteresis_never_slower_to_adapt
+    stageb_live_no_prediction
+    stageb_live_no_migration
+    stageb_live_no_hysteresis)
+foreach(test_name IN LISTS KX_STAGE_B_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "stageb;benchmark" TIMEOUT 240)
+endforeach()
+foreach(ablation no-prediction no-migration no-hysteresis)
+    kx_add_cli_test(cli_stageb_${ablation} kernivex_bench "--mode|jaco-x|--ablation|${ablation}|--messages|128|--json" 0 JSON benchmark)
+    set_tests_properties(cli_stageb_${ablation} PROPERTIES LABELS "cli;stageb" TIMEOUT 90)
+endforeach()
+foreach(kind cpu memory)
+    kx_add_cli_test(cli_stageb_contention_${kind} kernivex_bench "--mode|static|--contention|${kind}|--messages|128|--json" 0 JSON benchmark)
+    set_tests_properties(cli_stageb_contention_${kind} PROPERTIES LABELS "cli;stageb" TIMEOUT 90)
+endforeach()
+kx_add_cli_test(cli_stageb_bad_contention kernivex_bench "--mode|static|--contention|gpu" 2 STDERR "unknown contention" STDOUT_EMPTY)
+set_tests_properties(cli_stageb_bad_contention PROPERTIES LABELS "cli;stageb" TIMEOUT 60)
+
+set(KX_STAGE_C1_TESTS stagec1_batching_reduces_producer_calls stagec1_repeated_runs_do_not_leak_handles
+    stagec1_demo_result_identical_across_mechanisms)
+foreach(test_name IN LISTS KX_STAGE_C1_TESTS)
+    add_test(NAME ${test_name} COMMAND kernivex_tests ${test_name})
+    set_tests_properties(${test_name} PROPERTIES LABELS "stagec1;benchmark" TIMEOUT 300)
+endforeach()
+
+# Registry check: must come after every test list above (Stage B lists are defined last).
+set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
+    ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS} ${KX_M10_TESTS} ${KX_M10B_TESTS} ${KX_M11_TESTS} ${KX_M12_TESTS} ${KX_M13_TESTS} ${KX_M14_TESTS} ${KX_M15_TESTS} ${KX_M16_TESTS} ${KX_M17_TESTS} ${KX_STAGE_B_TESTS} ${KX_STAGE_C1_TESTS})
+list(JOIN KX_ALL_REGISTERED "," KX_ALL_REGISTERED_CSV)
+add_test(NAME unit_test_list_matches
+    COMMAND kernivex_tests --check-registered "${KX_ALL_REGISTERED_CSV}")
+set_tests_properties(unit_test_list_matches PROPERTIES LABELS "unit" TIMEOUT 30)

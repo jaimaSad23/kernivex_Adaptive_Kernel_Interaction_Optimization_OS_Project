@@ -184,7 +184,7 @@ Key comparisons: **independent vs jaco** (does joint selection help?), **jaco vs
 | A3 no-depth | d fixed at 1 | eligible outstanding depth |
 | A4 no-notify | n fixed at `per-batch` | notification strategy |
 | A5 no-migration | transport fixed at start | transport switching |
-| A6 no-hysteresis | h = 0, k = 1 | stability mechanisms |
+| A6 no-hysteresis | h = 0, k = 1 (no 5 percent margin, no 3-window streak for local changes; CAMO's migration admission stays) | stability mechanisms |
 | A7 weight sensitivity | each weight ×0.5 and ×2 one at a time | robustness of J |
 
 ## 7. Evidence capture procedure (for the author)

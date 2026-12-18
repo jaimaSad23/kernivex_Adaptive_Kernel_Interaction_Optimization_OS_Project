@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('smoke','standard','full')][string]$ProfileName='smoke',
+    [ValidateSet('smoke','standard','full','ablation','contention')][string]$ProfileName='smoke',
     [string]$PowerMode='unrecorded',
     [switch]$Resume,
     [switch]$RetryInterrupted

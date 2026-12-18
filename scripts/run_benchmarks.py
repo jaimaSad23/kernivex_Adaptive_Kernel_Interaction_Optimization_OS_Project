@@ -65,6 +65,20 @@ def plan(profile, repeats, fixed):
             for scale in ('half','double'):
                 weight=term+'-'+scale
                 variants.append(('jaco-x-'+weight,dict(mode='jaco-x',transport='pipe',weight=weight)))
+    if cfg.get('kind')=='ablation':
+        # Proposal section 18, component by component, repeated over every seed so variability is reported.
+        # jaco-x-<name> variants are compared with jaco-x by the analyzer; fixed-calibrated is the common reference.
+        keep={'fixed-calibrated'}
+        variants=[v for v in variants if v[0] in keep]
+        variants.append(('jaco-x',dict(mode='jaco-x',transport='pipe')))
+        variants.extend(('jaco-x-'+v,dict(mode='jaco-x',transport='pipe',ablation=v))
+                        for v in ('no-prediction','no-uncertainty','no-notify','no-migration','no-hysteresis'))
+    elif cfg.get('kind')=='contention':
+        # Proposal section 16: the same variants with no, CPU and memory contention (separate helper process).
+        base={'static-pipe','static-socket','static-shm','fixed-calibrated'}
+        chosen=[v for v in variants if v[0] in base]
+        chosen.extend((m,dict(mode=m,transport='pipe')) for m in ('camo','jaco-x'))
+        variants=[(name+'@'+kind,dict(options,contention=kind)) for kind in ('none','cpu','memory') for name,options in chosen]
     cells=[]
     rng=random.Random(32318)
     for seed in range(1,repeats+1):
@@ -88,6 +102,7 @@ def verify(r,args):
         raise ValueError('count/order mismatch')
     for k,v in args.items():
         if k in ('ablation','weight'): actual=r['joint_policy'][k]
+        elif k=='contention': actual=r['contention']['kind']
         else: actual=r['config'][{'transport':'transport_start'}.get(k,k.replace('-','_'))]
         if actual!=v: raise ValueError(f'configuration mismatch for {k}')
     if args['mode'] in MODEL_MODES and not r['config']['calibration_provided']:

@@ -1,5 +1,75 @@
 {
-  "smoke":{"messages":10000,"repeats":1,"sizes":[256],"workloads":["steady","bursty"]},
-  "standard":{"messages":100000,"repeats":5,"sizes":[256,4096],"workloads":["steady","bursty","mixed","alternating","deadline","slow-consumer"]},
-  "full":{"messages":500000,"repeats":10,"sizes":[256,4096],"workloads":["steady","bursty","mixed","alternating","deadline","slow-consumer"]}
+  "smoke": {
+    "messages": 10000,
+    "repeats": 1,
+    "sizes": [
+      256
+    ],
+    "workloads": [
+      "steady",
+      "bursty"
+    ]
+  },
+  "standard": {
+    "messages": 100000,
+    "repeats": 5,
+    "sizes": [
+      256,
+      4096
+    ],
+    "workloads": [
+      "steady",
+      "bursty",
+      "mixed",
+      "alternating",
+      "deadline",
+      "slow-consumer"
+    ]
+  },
+  "full": {
+    "messages": 500000,
+    "repeats": 10,
+    "sizes": [
+      256,
+      4096
+    ],
+    "workloads": [
+      "steady",
+      "bursty",
+      "mixed",
+      "alternating",
+      "deadline",
+      "slow-consumer"
+    ]
+  },
+  "ablation": {
+    "messages": 100000,
+    "repeats": 5,
+    "sizes": [
+      256,
+      4096
+    ],
+    "workloads": [
+      "steady",
+      "bursty",
+      "mixed",
+      "alternating",
+      "deadline",
+      "slow-consumer"
+    ],
+    "kind": "ablation"
+  },
+  "contention": {
+    "messages": 100000,
+    "repeats": 5,
+    "sizes": [
+      256
+    ],
+    "workloads": [
+      "steady",
+      "bursty",
+      "alternating"
+    ],
+    "kind": "contention"
+  }
 }

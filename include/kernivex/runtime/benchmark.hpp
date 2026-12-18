@@ -5,6 +5,7 @@
 #include "kernivex/io/file_reader.hpp"
 #include "kernivex/runtime/log_records.hpp"
 #include "kernivex/runtime/migration.hpp"
+#include "kernivex/runtime/contention.hpp"
 #include "kernivex/optimization/camo.hpp"
 #include "kernivex/optimization/forecast.hpp"
 namespace kernivex::runtime {
@@ -15,6 +16,7 @@ inline constexpr std::size_t benchmark_queue_capacity=256;
 inline constexpr std::size_t benchmark_pool_slots=512;
 struct BenchConfig {
     std::string ablation="none", weight="default";
+    ContentionKind contention=ContentionKind::none; // --contention none|cpu|memory (section 16)
     std::array<double,7> weight_scales{1,1,1,1,1,1,1};
     Mode mode=Mode::static_one;
     transport::Kind kind=transport::Kind::pipe;
@@ -43,6 +45,7 @@ struct BenchResult {
     optimization::ForecastStats forecast_stats{};
     std::optional<optimization::Forecast> forecast;
     unsigned final_depth=1;
+    ContentionInfo contention{};
     transport::Notify final_notify=transport::Notify::sleep_flag;
     bool calibrated=false;
     std::uint64_t correction_samples=0,candidate_evaluations=0,policy_changes=0,fallback_windows=0;

@@ -168,3 +168,54 @@ KX_TEST(m17_file_depth_and_notify_candidates) {
     KX_CHECK(lock.local.depth==1&&!lock.migration);
 }
 KX_TEST(m17_live_jaco_x){m16_live(runtime::Mode::jaco_x);}
+
+// ---- Stage B: JACO-X ablations A1 (no-prediction), A5 (no-migration), A6 (no-hysteresis) ----
+KX_TEST(stageb_policy_no_migration_never_leaves_transport) {
+    auto table=parse_calibration(fixture());KX_CHECK(table);
+    JointOptions opt;opt.extended=true;opt.allow_migration=false;opt.lower_rate=0;opt.upper_rate=20000;
+    JointPolicy policy;Camo gate;
+    Setting current{Kind::pipe,1,0};
+    for(unsigned i=1;i<=12;++i) {
+        auto d=policy.choose(table.value(),gate,current,16,500,5000,20000,256,50000*(i+1),opt);
+        KX_CHECK(!d.migration&&d.local.kind==Kind::pipe);
+        current=d.local;
+    }
+}
+KX_TEST(stageb_policy_no_hysteresis_never_slower_to_adapt) {
+    auto table=parse_calibration(fixture());KX_CHECK(table);
+    auto first_change=[&](bool hysteresis) {
+        JointOptions opt;opt.allow_migration=false;opt.hysteresis=hysteresis;
+        JointPolicy policy;Camo gate;
+        const Setting start{Kind::pipe,1,0};
+        for(unsigned i=1;i<=8;++i) {
+            auto d=policy.choose(table.value(),gate,start,16,500,5000,20000,256,50000*(i+1),opt);
+            KX_CHECK(!d.fallback&&!d.migration);
+            if(!(d.local==start))return i;
+        }
+        return 99u;
+    };
+    // Without the 5 percent margin and the 3-window streak the policy can only adapt at or before the hysteresis version.
+    KX_CHECK(first_change(false)<=first_change(true));
+}
+namespace {
+void stageb_live(const char* ablation) {
+    auto path=std::filesystem::temp_directory_path()/("kernivex-stageb-"+std::to_string(::GetCurrentProcessId())+".json");
+    struct Cleanup {std::filesystem::path p;~Cleanup(){std::error_code ec;std::filesystem::remove(p,ec);}} cleanup{path};
+    auto sys=telemetry::collect_system_info();
+    std::ofstream out(path);out<<fixture(sys.windows_build,std::string(build_info::kCompilerId)+" "+build_info::kCompilerVersion,build_info::kBuildType,sys.logical_processors);
+    out.close();KX_CHECK(out.good());
+    runtime::BenchConfig c;c.mode=runtime::Mode::jaco_x;c.ablation=ablation;c.calibration=path;c.batch=16;c.max_wait_us=500;
+    c.workload=workload::Kind::alternating;c.measurement.messages=60000;c.measurement.deadline_us=5000;c.measurement.timeout_s=60;
+    auto r=runtime::run_benchmark(c);KX_CHECK_MSG(r.ok(),r.error().to_string());
+    const auto& v=r.value();KX_CHECK(v.consumer.count==60000&&v.consumer.latency.count==60000&&v.calibrated);
+    KX_CHECK(v.forecast&&v.forecast->ready&&v.feedback_ns>0&&v.decisions>0&&v.candidate_evaluations>0);
+    KX_CHECK(v.camo.commits==v.migration.count&&v.camo.rollbacks==v.migration.rollbacks);
+    const auto json=runtime::bench_json(c,v);
+    KX_CHECK(json.find(std::string("\"ablation\":\"")+ablation+"\"")!=std::string::npos);
+    if(std::string_view(ablation)=="no-migration")KX_CHECK(v.migration.count==0&&v.migration.final_kind==transport::Kind::pipe);
+    if(std::string_view(ablation)=="no-prediction")KX_CHECK(json.find("\"rate_input\":\"last_observed\"")!=std::string::npos);
+}
+}
+KX_TEST(stageb_live_no_prediction){stageb_live("no-prediction");}
+KX_TEST(stageb_live_no_migration){stageb_live("no-migration");}
+KX_TEST(stageb_live_no_hysteresis){stageb_live("no-hysteresis");}
