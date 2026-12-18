@@ -698,3 +698,10 @@ New tests: 8 in `stageb_*` plus 6 CLI tests (label `stageb`). Run `scripts/verif
 
 Not claimed: no RQ5 outcome is stated until the measured run exists.
 
+## 28. Proposal gap-closing, Stage C2 (UNVERIFIED until the Windows run)
+
+- FR-20 experiment controls: the dashboard has a run panel (see dashboard/README.md). The browser can only choose whitelisted options; `dashboard/runner.py` validates them, builds the argument list without a shell, runs one native program at a time with a 300 s limit, supports cancel, and reports failures honestly. Localhost only, Host-name check and a required custom header protect against other web pages.
+- Section 20 (pandas and Matplotlib): `scripts/plot_results.py` draws median/IQR policy bars, paired-difference forest plots, a contention figure and a JACO-X ablation figure from a curated `summary.json` into `<folder>/plots`. Only measured values are drawn.
+- `requirements.txt` now lists Flask, pandas and Matplotlib.
+- Tests: `stagec2_dashboard_tests` (10 tests, including 8 for the run controls) and `stagec2_plot_tests` (3 tests). Expected CTest count 244. Run `scripts/verify_stage_c2.ps1` with the project venv active.
+

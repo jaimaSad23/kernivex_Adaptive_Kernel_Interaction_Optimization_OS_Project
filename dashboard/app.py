@@ -1,9 +1,11 @@
-"""Read-only local KERNIVEX dashboard. Serves only curated analysis summaries."""
+"""Local KERNIVEX dashboard: curated results (read only) plus whitelisted one-at-a-time experiment runs."""
 import argparse
 import json
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, send_from_directory
+from flask import Flask, abort, jsonify, request, send_from_directory
+
+from runner import RequestError, RunManager
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results" / "curated"
@@ -27,8 +29,22 @@ def read_summary(root, name):
         raise ValueError("Malformed analysis")
     return data
 
-def create_app(root=RESULTS):
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+
+def create_app(root=RESULTS, runs=None):
     app = Flask(__name__, static_folder=str(STATIC), static_url_path="/static")
+    app.config["MAX_CONTENT_LENGTH"] = 4096
+    runs = runs if runs is not None else RunManager()
+
+    @app.before_request
+    def local_only():
+        # Guards against DNS rebinding and cross-site requests: the page must be opened by a local name,
+        # and a browser on another site cannot add the custom header below without our permission (no CORS).
+        if request.host.rsplit(":", 1)[0].strip("[]") not in LOCAL_HOSTS:
+            abort(403)
+        if request.method == "POST" and request.endpoint is not None:
+            if request.headers.get("X-Kernivex-Request") != "1" or not request.is_json:
+                abort(403)
 
     @app.after_request
     def secure(response):
@@ -62,6 +78,26 @@ def create_app(root=RESULTS):
             return jsonify(read_summary(root, name))
         except (OSError, ValueError, TypeError):
             abort(404)
+
+    @app.get("/api/run")
+    def run_status():
+        return jsonify(runs.snapshot())
+
+    @app.post("/api/run")
+    def run_start():
+        body = request.get_json(silent=True)
+        try:
+            return jsonify(runs.start(body)), 202
+        except RequestError as exc:
+            return jsonify(error=str(exc)), 400
+        except FileNotFoundError as exc:
+            return jsonify(error=str(exc)), 503
+        except RuntimeError as exc:
+            return jsonify(error=str(exc)), 409
+
+    @app.post("/api/run/cancel")
+    def run_cancel():
+        return jsonify(cancelled=runs.cancel())
 
     return app
 

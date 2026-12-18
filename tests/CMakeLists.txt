@@ -459,6 +459,12 @@ foreach(test_name IN LISTS KX_STAGE_C1_TESTS)
     set_tests_properties(${test_name} PROPERTIES LABELS "stagec1;benchmark" TIMEOUT 300)
 endforeach()
 
+# Stage C2: dashboard run controls and plotting. These need the packages in requirements.txt
+# (Flask, pandas, Matplotlib) in the Python that CMake found; a missing package fails the test on purpose.
+add_test(NAME stagec2_dashboard_tests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/dashboard/test_dashboard.py")
+add_test(NAME stagec2_plot_tests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/test_plots.py")
+set_tests_properties(stagec2_dashboard_tests stagec2_plot_tests PROPERTIES LABELS "stagec2;python" TIMEOUT 120)
+
 # Registry check: must come after every test list above (Stage B lists are defined last).
 set(KX_ALL_REGISTERED ${KX_UNIT_TESTS} ${KX_CAPABILITY_TESTS} probe_ioring_optional
     ${KX_M02_UNIT_TESTS} ${KX_M02_OS_TESTS} ${KX_M03_TESTS} ${KX_M04_TESTS} ${KX_M05_TESTS} ${KX_M06_TESTS} ${KX_M07_TESTS} ${KX_M08_TESTS} ${KX_M09_TESTS} ${KX_M10_TESTS} ${KX_M10B_TESTS} ${KX_M11_TESTS} ${KX_M12_TESTS} ${KX_M13_TESTS} ${KX_M14_TESTS} ${KX_M15_TESTS} ${KX_M16_TESTS} ${KX_M17_TESTS} ${KX_STAGE_B_TESTS} ${KX_STAGE_C1_TESTS})

@@ -6,10 +6,31 @@
 <title>KERNIVEX | Benchmark results</title>
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/app.js" defer></script>
+<script src="/static/run.js" defer></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark">K</span><div><strong>KERNIVEX</strong><small>Windows IPC optimization</small></div></div><span class="local">● Local · Read only</span></header>
+<header><div class="brand"><span class="mark">K</span><div><strong>KERNIVEX</strong><small>Windows IPC optimization</small></div></div><span class="local">● Local only · whitelisted runs</span></header>
 <main>
+<section class="panel" id="runpanel">
+<div class="section-title"><div><h2>Run an experiment</h2><p>Starts one measured run on this laptop with the project's own programs. One run at a time; only the listed options can be chosen.</p></div></div>
+<form id="runform" class="filters">
+<label>Program<select id="r_kind"><option value="bench">Benchmark (synthetic messages)</option><option value="demo">Log-processing demo</option></select></label>
+<label>Policy<select id="r_mode"></select></label>
+<label>Transport<select id="r_transport"></select></label>
+<label class="bench-only">Workload<select id="r_workload"></select></label>
+<label>Contention<select id="r_contention"></select></label>
+<label>Ablation<select id="r_ablation"></select></label>
+<label id="r_messages_label">Messages<input id="r_messages" type="number" min="1000" max="200000" value="20000"></label>
+<label id="r_lines_label" hidden>Log lines<input id="r_lines" type="number" min="1000" max="200000" value="20000"></label>
+<label class="bench-only">Payload (bytes)<input id="r_size" type="number" min="1" max="16344" value="256"></label>
+<label>Batch<input id="r_batch" type="number" min="1" max="128" value="16"></label>
+<label>Max wait (µs)<input id="r_max_wait_us" type="number" min="0" max="100000" value="500"></label>
+<label>Seed<input id="r_seed" type="number" min="0" max="1000000" value="1"></label>
+<span class="buttons"><button type="submit" id="r_start">Start run</button><button type="button" id="r_cancel" disabled>Cancel</button></span>
+</form>
+<p id="r_status" role="status">Idle.</p>
+<div class="table-scroll"><table><thead><tr><th>Run</th><th>Program</th><th>Policy / transport</th><th>State</th><th>P50 (µs)</th><th>P99 (µs)</th><th>Throughput (/s)</th><th>Time (s)</th><th>Migrations</th><th>Integrity</th></tr></thead><tbody id="r_history"></tbody></table></div>
+</section>
 <div class="heading"><div><p class="eyebrow">PERFORMANCE EVALUATION</p><h1>Benchmark results</h1></div><label>Experiment<select id="experiment"></select></label></div>
 <p id="status" role="status">Loading curated experiments…</p>
 <section id="content" hidden>
