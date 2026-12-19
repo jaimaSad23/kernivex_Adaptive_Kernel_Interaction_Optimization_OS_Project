@@ -51,6 +51,10 @@ def parse_request(body):
             if not isinstance(value, str) or value not in values:
                 raise RequestError(f"{name} must be one of: {', '.join(values)}")
             clean[name] = value
+    if clean.get("ablation", "none") != "none" and clean.get("mode") != "jaco-x":
+        raise RequestError("an ablation can only be used with the jaco-x policy")
+    if clean.get("ablation") == "no-depth":
+        raise RequestError("the no-depth ablation needs file input, which the dashboard does not offer")
     for name, (low, high, default) in INTEGERS.items():
         if name in allowed:
             value = body.get(name, default)
@@ -66,9 +70,14 @@ def build_command(kind, fields, exe, calibration):
              ("contention", "--contention"), ("ablation", "--ablation")]
     for key, flag in pairs:
         if key in fields:
+            if key == "ablation" and fields[key] == "none":
+                continue  # "none" means: do not ablate. The native programs only accept --ablation together with jaco-x.
             cmd += [flag, str(fields[key])]
     if fields["mode"] != "static":
-        cmd += ["--batch", str(fields["batch"]), "--max-wait-us", str(fields["max_wait_us"])]
+        # The native programs accept a waiting time only for fixed, drab and the migrating policies;
+        # queue-adaptive batching has no timer, so its waiting time must be 0.
+        wait = 0 if fields["mode"] == "queue-adaptive" else fields["max_wait_us"]
+        cmd += ["--batch", str(fields["batch"]), "--max-wait-us", str(wait)]
     if fields["mode"] in MODEL_MODES:
         cmd += ["--calibration", str(calibration)]
     cmd += ["--json", "--timeout-s", str(TIMEOUT_S)]

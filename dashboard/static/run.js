@@ -1,4 +1,7 @@
 "use strict";
+// Wrapped in a function: app.js also declares top-level names such as $, and two classic
+// scripts share one global scope, so a second top-level "const $" stops this script from running.
+(()=>{
 const $=id=>document.getElementById(id);
 const modes=["static","fixed","queue-adaptive","drab","threshold-migration","camo","independent","jaco","predictive","jaco-x"];
 const lists={r_mode:modes,r_transport:["pipe","socket","shm"],r_workload:["steady","bursty","mixed","alternating","deadline","slow-consumer"],
@@ -53,3 +56,4 @@ $("runform").addEventListener("submit",async e=>{
 $("r_cancel").addEventListener("click",async()=>{await post("/api/run/cancel");poll();});
 $("r_kind").addEventListener("change",syncKind);
 syncKind();poll();
+})();

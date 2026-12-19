@@ -45,6 +45,18 @@ BENCH_JSON=json.dumps(dict(schema="kernivex.bench.v1",status="ok",latency_us=dic
     migration=dict(count=2),contention=dict(kind="cpu")))
 HEADERS={"X-Kernivex-Request":"1"}
 
+class StaticScriptTests(unittest.TestCase):
+    def test_extra_scripts_cannot_clash_with_app_js(self):
+        # index.html loads app.js and run.js as classic scripts that share ONE global scope. A top-level
+        # "const $" in both makes the second script fail to start (empty drop-down boxes in the browser).
+        static = Path(__file__).parent / "static"
+        page = (static / "index.html").read_text(encoding="utf-8")
+        for name in ("run.js",):
+            self.assertIn("/static/" + name, page)
+            code = (static / name).read_text(encoding="utf-8").strip()
+            self.assertIn("(()=>{", code, name + " must run inside its own function scope")
+            self.assertTrue(code.endswith("})();"), name + " must close its function scope")
+
 class RunTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
@@ -81,6 +93,16 @@ class RunTests(unittest.TestCase):
             self.assertEqual(cmd[cmd.index(pair[0])+1],pair[1])
         self.assertIn("--calibration",cmd);self.assertIn("--json",cmd)
         self.assertEqual(len(self.client.get("/api/run").json["history"]),1)
+
+    def test_default_ablation_none_is_not_sent_and_real_ablation_needs_jaco_x(self):
+        self.post(dict(mode="fixed",transport="pipe"));self.finish()
+        self.assertNotIn("--ablation",self.commands[0])
+        self.assertEqual(self.post(dict(mode="fixed",ablation="no-prediction")).status_code,400)
+
+    def test_queue_adaptive_gets_zero_wait_and_no_depth_is_refused(self):
+        self.post(dict(mode="queue-adaptive",max_wait_us=500));self.finish()
+        cmd=self.commands[0];self.assertEqual(cmd[cmd.index("--max-wait-us")+1],"0")
+        self.assertEqual(self.post(dict(mode="jaco-x",ablation="no-depth")).status_code,400)
 
     def test_static_mode_has_no_batching_arguments(self):
         self.post(dict(mode="static"));self.finish()
