@@ -12,6 +12,9 @@
 
 KERNIVEX is a native Windows runtime that moves messages between two cooperating processes and keeps choosing the cheapest way to do it while the workload changes. It combines three interprocess transports (named pipes, loopback sockets and shared memory), adaptive I/O batching, live transport migration, I/O Completion Ports, short-term workload prediction and an uncertainty-aware joint optimizer called JACO-X. Every claim is backed by a reproducible benchmark, and every run is checked for message loss, duplication, reordering and corruption before it is accepted.
 
+##Video Demo##
+
+https://github.com/user-attachments/assets/fe88e02f-847b-4feb-980c-d1ab3c0c301a
 
 ## Table of Contents
 
