@@ -1,0 +1,102 @@
+{
+  "status": "ok",
+  "cell": {
+    "variant": "drab",
+    "args": {
+      "mode": "drab",
+      "transport": "pipe",
+      "batch": 16,
+      "max-wait-us": 500,
+      "seed": 3,
+      "generate-lines": 200000,
+      "deadline-us": 5000
+    }
+  },
+  "result": {
+    "schema": "kernivex.demo.v1",
+    "status": "ok",
+    "source": "generated",
+    "mode": "drab",
+    "transport": "pipe",
+    "exec": "sync",
+    "lines": 200000,
+    "bytes": 9475104,
+    "checksum": "1072322312803371934",
+    "checksum_ok": true,
+    "summary_match": true,
+    "severity": {
+      "DEBUG": 20295,
+      "INFO": 149701,
+      "WARN": 19997,
+      "ERROR": 10007,
+      "unknown": 0
+    },
+    "top_status_codes": [
+      {
+        "code": 200,
+        "count": 149701
+      },
+      {
+        "code": 304,
+        "count": 20295
+      },
+      {
+        "code": 404,
+        "count": 19997
+      },
+      {
+        "code": 500,
+        "count": 10007
+      }
+    ],
+    "unknown_status": 0,
+    "logged_latency_us": {
+      "samples": 200000,
+      "mean": 25000.021,
+      "max": 50009
+    },
+    "ipc_latency_us": {
+      "p50": 4000.194,
+      "p95": 5723.329,
+      "p99": 5838.367,
+      "max": 8270.6,
+      "samples": 200000
+    },
+    "elapsed_ns": 2032393800,
+    "throughput_lines_per_s": 98406.126,
+    "deadline_misses": 58164,
+    "batches": 200000,
+    "controller": {
+      "decisions": 39,
+      "timer_overshoot_us": 3017,
+      "feedback_us_total": 41879.4,
+      "overhead_us_total": 27.6,
+      "deadline_guard_flushes": 170872,
+      "final_batch": 1,
+      "final_wait_us": 0
+    },
+    "contention": {
+      "kind": "none",
+      "helper_threads": 0,
+      "mib_per_thread": 0,
+      "separate_process": false
+    },
+    "migration": {
+      "count": 0,
+      "rollbacks": 0,
+      "pause_us_total": 0.0,
+      "transport_end": "pipe",
+      "queue_backpressure_events": 0
+    },
+    "file_io": null,
+    "app_buffer_peak_bytes": 10502272,
+    "nt_syscalls": "unavailable",
+    "build": {
+      "compiler": "MSVC 19.52.37032.0",
+      "build_type": "Release",
+      "version": "0.18.0",
+      "milestone": "M18",
+      "git_commit": null
+    }
+  }
+}

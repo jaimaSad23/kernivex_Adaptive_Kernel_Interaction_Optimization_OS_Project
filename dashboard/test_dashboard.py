@@ -25,7 +25,7 @@ class DashboardTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_pages(self):
-        for path in ("/","/static/app.js","/static/style.css"):
+        for path in ("/","/static/kx.js","/static/style.css"):
             with self.client.get(path) as res:
                 self.assertEqual(res.status_code,200)
                 self.assertIn("default-src 'self'",res.headers["Content-Security-Policy"])
@@ -45,17 +45,122 @@ BENCH_JSON=json.dumps(dict(schema="kernivex.bench.v1",status="ok",latency_us=dic
     migration=dict(count=2),contention=dict(kind="cpu")))
 HEADERS={"X-Kernivex-Request":"1"}
 
+SCRIPTS = ("kx.js", "charts.js", "views_results.js", "views_live.js", "boot.js")
+
 class StaticScriptTests(unittest.TestCase):
-    def test_extra_scripts_cannot_clash_with_app_js(self):
-        # index.html loads app.js and run.js as classic scripts that share ONE global scope. A top-level
-        # "const $" in both makes the second script fail to start (empty drop-down boxes in the browser).
-        static = Path(__file__).parent / "static"
-        page = (static / "index.html").read_text(encoding="utf-8")
-        for name in ("run.js",):
-            self.assertIn("/static/" + name, page)
-            code = (static / name).read_text(encoding="utf-8").strip()
-            self.assertIn("(()=>{", code, name + " must run inside its own function scope")
+    def setUp(self):
+        self.static = Path(__file__).parent / "static"
+
+    def test_every_script_is_referenced_in_order_and_has_its_own_scope(self):
+        # Classic scripts share ONE global scope: a top-level "const $" in two files stops the second one
+        # (that once left every drop-down empty). Each file must therefore live inside its own function.
+        page = (self.static / "index.html").read_text(encoding="utf-8")
+        positions = [page.index("/static/" + name) for name in SCRIPTS]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(sorted(p.name for p in self.static.glob("*.js")), sorted(SCRIPTS))
+        for name in SCRIPTS:
+            code = (self.static / name).read_text(encoding="utf-8").strip()
+            self.assertIn("(()=>{", code[:20], name + " must run inside its own function scope")
             self.assertTrue(code.endswith("})();"), name + " must close its function scope")
+
+    def test_page_obeys_content_security_policy(self):
+        page = (self.static / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("style=", page)
+        self.assertNotIn("<style", page)
+        self.assertNotIn("http://", page.replace("http://www.w3.org", ""))
+        for name in SCRIPTS:
+            code = (self.static / name).read_text(encoding="utf-8")
+            self.assertNotIn("innerHTML", code, name)
+            self.assertNotIn("insertAdjacentHTML", code, name)
+            self.assertNotIn("eval(", code, name)
+            self.assertNotIn('setAttribute("style"', code, name)
+
+    def test_lab_lists_match_the_runner_whitelist(self):
+        code = (self.static / "views_live.js").read_text(encoding="utf-8")
+        for group in (runner.MODES, runner.TRANSPORTS, runner.WORKLOADS, runner.CONTENTION):
+            for value in group:
+                self.assertIn('"' + value + '"', code)
+        for value in runner.ABLATIONS:
+            if value != "no-depth":  # refused by the runner (needs file input), so not offered
+                self.assertIn('"' + value + '"', code)
+        for name, (low, high, default) in runner.INTEGERS.items():
+            self.assertIn(f"{name}: [{low}, {high}, {default}]", code)
+
+class NestedResultTests(unittest.TestCase):
+    """Stage D2 layout: curated/<run>/<profile>/summary.json and curated/<run>/RQ5-demo/summary.json."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "curated"
+        base = {"schema": "kernivex.analysis.v1", "complete": True, "expected": 4, "accepted": 4,
+                "groups": [], "paired_p99": []}
+        for profile in ("standard", "ablation"):
+            folder = self.root / "D2-20260101-000000" / profile
+            folder.mkdir(parents=True)
+            (folder / "summary.json").write_text(json.dumps({**base, "profile": profile}), encoding="utf-8")
+        demo = self.root / "D2-20260101-000000" / "RQ5-demo"
+        demo.mkdir()
+        self.demo = {"schema": "kernivex.demo_comparison.v1", "seeds": [1, 2], "variants": {"jaco-x": {"elapsed_s": 1.0, "p99_us": 2.0, "lines_per_s": 3.0, "runs": 2}},
+                     "comparisons": [], "note": "n"}
+        (demo / "summary.json").write_text(json.dumps(self.demo), encoding="utf-8")
+        evidence = self.root / "evidence"
+        evidence.mkdir()
+        (evidence / "M19-etw-report.json").write_text(json.dumps({"schema": "kernivex.etw.v1", "status": "blocked", "stage": "StartTrace", "win32_code": 5, "pid": 4242, "tid": 99}), encoding="utf-8-sig")
+        (evidence / "M01_capabilities.json").write_text(json.dumps({"schema": "kernivex.capabilities.v1",
+            "system": {"windows_build": "1", "logical_processors": 8, "total_physical_memory_bytes": 1, "elevated": False, "process_id": 4242, "computer_name": "SECRET-PC"},
+            "summary": {"core_total": 1}, "probes": [{"id": "iocp", "title": "IOCP", "optional": False, "status": "supported", "detail": "C:\\Users\\someone\\x", "win32_error": 0}]}), encoding="utf-8-sig")
+        self.client = create_app(self.root).test_client()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_lists_profiles_of_one_run(self):
+        entries = self.client.get("/api/results").json
+        self.assertEqual(sorted(e["name"] for e in entries), ["D2-20260101-000000/ablation", "D2-20260101-000000/standard"])
+        self.assertTrue(all(e["group"] == "D2-20260101-000000" for e in entries))
+        self.assertEqual(self.client.get("/api/results/D2-20260101-000000/standard").json["profile"], "standard")
+
+    def test_demo_summary_is_listed_and_served(self):
+        self.assertEqual(self.client.get("/api/demos").json[0]["name"], "D2-20260101-000000/RQ5-demo")
+        self.assertEqual(self.client.get("/api/demos/D2-20260101-000000/RQ5-demo").json, self.demo)
+        # a demo summary is not an analysis summary and vice versa
+        self.assertEqual(self.client.get("/api/results/D2-20260101-000000/RQ5-demo").status_code, 404)
+        self.assertEqual(self.client.get("/api/demos/D2-20260101-000000/standard").status_code, 404)
+
+    def test_bad_names_are_rejected(self):
+        for name in ("a/b/c", "D2-20260101-000000/..", "../curated/D2-20260101-000000/standard", "D2-20260101-000000//standard", ".hidden/x", "evidence/M19-etw-report.json"):
+            self.assertEqual(self.client.get("/api/results/" + name).status_code, 404, name)
+
+    def test_platform_whitelists_fields(self):
+        body = self.client.get("/api/platform").json
+        self.assertEqual(body["etw"], {"status": "blocked", "stage": "StartTrace", "win32_code": 5})
+        text = json.dumps(body)
+        for secret in ("4242", "SECRET-PC", "someone", "process_id", "detail"):
+            self.assertNotIn(secret, text)
+        self.assertEqual(body["capabilities"]["probes"], [{"id": "iocp", "title": "IOCP", "optional": False, "status": "supported"}])
+        self.assertEqual(body["capabilities"]["system"]["logical_processors"], 8)
+
+    def test_platform_without_evidence(self):
+        empty = Path(self.temp.name) / "empty"
+        empty.mkdir()
+        self.assertEqual(create_app(empty).test_client().get("/api/platform").json, {"capabilities": None, "etw": None})
+
+class SummaryTests(unittest.TestCase):
+    def test_bench_summary_carries_resources_communication_and_decisions(self):
+        full = json.dumps(dict(status="ok", latency_us=dict(p50=1, p95=2, p99=3, max=4), throughput_msgs_per_s=10.0, elapsed_s=2.0,
+            integrity=dict(received=1000, checksum_ok=True), counts=dict(submissions=100, notifications=50, win32_calls=300),
+            cpu_ms=dict(producer=10, consumer=20), memory=dict(app_buffer_peak_bytes=4096), deadline_misses=1, batching=dict(mean_batch_messages=10.0),
+            migration=dict(count=2, rollbacks=1, pause_us_total=5.5, transport_end="shm"), controller=dict(decisions=7, overhead_us_total=9.0, final_batch=8, final_wait_us=100, deadline_guard_flushes=0),
+            contention=dict(kind="none"), pid=1234, secret="x" * 50))
+        out = runner.summarize_output("bench", full)
+        self.assertEqual((out["submissions_per_msg"], out["notifications_per_msg"], out["win32_calls_per_msg"]), (0.1, 0.05, 0.3))
+        self.assertEqual((out["cpu_ms"], out["buffer_peak_bytes"], out["decisions"], out["rollbacks"], out["transport_end"]), (30, 4096, 7, 1, "shm"))
+        self.assertNotIn("pid", out)
+        self.assertNotIn("secret", out)
+
+    def test_missing_sections_become_null_not_errors(self):
+        out = runner.summarize_output("bench", json.dumps(dict(status="ok", latency_us=dict(p50=1, p95=2, p99=3, max=4), integrity=dict(received=0, checksum_ok=True))))
+        self.assertIsNone(out["submissions_per_msg"])
+        self.assertIsNone(out["decisions"])
 
 class RunTests(unittest.TestCase):
     def setUp(self):

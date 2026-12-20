@@ -86,16 +86,33 @@ def build_command(kind, fields, exe, calibration):
 def _numbers(source, keys):
     return {k: source[k] for k in keys if isinstance(source.get(k), (int, float)) and not isinstance(source.get(k), bool)}
 
+def _ratio(part, whole):
+    return part / whole if isinstance(part, (int, float)) and isinstance(whole, (int, float)) and whole else None
+
+def _text(value, limit=16):
+    return value if isinstance(value, str) and 0 < len(value) <= limit and value.isascii() else None
+
 def summarize_output(kind, text):
     """Small, display-only summary of the native JSON (numbers and short strings only)."""
     r = json.loads(text)
     out = {"status": r.get("status")}
+    controller, migration = r.get("controller", {}), r.get("migration", {})
     if kind == "bench":
         out.update(_numbers(r.get("latency_us", {}), ("p50", "p95", "p99", "max")))
         out.update(_numbers(r, ("throughput_msgs_per_s", "elapsed_s")))
-        out["messages"] = r.get("integrity", {}).get("received")
+        received = r.get("integrity", {}).get("received")
+        counts = r.get("counts", {})
+        out["messages"] = received
         out["integrity_ok"] = bool(r.get("integrity", {}).get("checksum_ok"))
-        out.update({"submissions": r.get("counts", {}).get("submissions"), "win32_calls": r.get("counts", {}).get("win32_calls")})
+        out.update({"submissions": counts.get("submissions"), "win32_calls": counts.get("win32_calls")})
+        out["submissions_per_msg"] = _ratio(counts.get("submissions"), received)
+        out["notifications_per_msg"] = _ratio(counts.get("notifications"), received)
+        out["win32_calls_per_msg"] = _ratio(counts.get("win32_calls"), received)
+        cpu = r.get("cpu_ms", {})
+        out["cpu_ms"] = sum(v for v in (cpu.get("producer"), cpu.get("consumer")) if isinstance(v, (int, float))) if cpu else None
+        out["buffer_peak_bytes"] = r.get("memory", {}).get("app_buffer_peak_bytes")
+        out["deadline_misses"] = r.get("deadline_misses")
+        out["mean_batch_messages"] = r.get("batching", {}).get("mean_batch_messages")
     else:
         out.update(_numbers(r.get("ipc_latency_us", {}), ("p50", "p95", "p99", "max")))
         out.update(_numbers(r, ("throughput_lines_per_s",)))
@@ -103,9 +120,20 @@ def summarize_output(kind, text):
         out["integrity_ok"] = bool(r.get("checksum_ok")) and bool(r.get("summary_match"))
         out["elapsed_s"] = r["elapsed_ns"] / 1e9 if isinstance(r.get("elapsed_ns"), int) else None
         out["submissions"] = out["win32_calls"] = None
-    out["migrations"] = r.get("migration", {}).get("count")
+        out["deadline_misses"] = r.get("deadline_misses")
+        out["buffer_peak_bytes"] = r.get("app_buffer_peak_bytes")
+        out["mean_batch_messages"] = _ratio(r.get("lines"), r.get("batches"))
+    out["migrations"] = migration.get("count")
+    out["rollbacks"] = migration.get("rollbacks")
+    out["migration_pause_us"] = migration.get("pause_us_total")
+    out["transport_end"] = _text(migration.get("transport_end"))
+    out["decisions"] = controller.get("decisions")
+    out["final_batch"] = controller.get("final_batch")
+    out["final_wait_us"] = controller.get("final_wait_us")
+    out["controller_us"] = controller.get("overhead_us_total")
+    out["deadline_guard_flushes"] = controller.get("deadline_guard_flushes")
     out["contention"] = r.get("contention", {}).get("kind")
-    return out
+    return {k: v for k, v in out.items() if v is None or isinstance(v, (str, int, float, bool))}
 
 def default_launcher(command, timeout, register):
     proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=str(ROOT))

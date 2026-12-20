@@ -1,0 +1,469 @@
+{
+  "schema": "kernivex.demo_experiment.v1",
+  "plan": [
+    {
+      "variant": "static-shm",
+      "args": {
+        "mode": "static",
+        "transport": "shm",
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "fixed-calibrated",
+      "args": {
+        "mode": "fixed",
+        "transport": "shm",
+        "batch": 1,
+        "max-wait-us": 500,
+        "notify": "sleep-flag",
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "drab",
+      "args": {
+        "mode": "drab",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-socket",
+      "args": {
+        "mode": "static",
+        "transport": "socket",
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "independent",
+      "args": {
+        "mode": "independent",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "camo",
+      "args": {
+        "mode": "camo",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "jaco-x",
+      "args": {
+        "mode": "jaco-x",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-pipe",
+      "args": {
+        "mode": "static",
+        "transport": "pipe",
+        "seed": 1,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "independent",
+      "args": {
+        "mode": "independent",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "fixed-calibrated",
+      "args": {
+        "mode": "fixed",
+        "transport": "shm",
+        "batch": 1,
+        "max-wait-us": 500,
+        "notify": "sleep-flag",
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-socket",
+      "args": {
+        "mode": "static",
+        "transport": "socket",
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "drab",
+      "args": {
+        "mode": "drab",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-pipe",
+      "args": {
+        "mode": "static",
+        "transport": "pipe",
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "jaco-x",
+      "args": {
+        "mode": "jaco-x",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "camo",
+      "args": {
+        "mode": "camo",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-shm",
+      "args": {
+        "mode": "static",
+        "transport": "shm",
+        "seed": 2,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-socket",
+      "args": {
+        "mode": "static",
+        "transport": "socket",
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "drab",
+      "args": {
+        "mode": "drab",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "jaco-x",
+      "args": {
+        "mode": "jaco-x",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-shm",
+      "args": {
+        "mode": "static",
+        "transport": "shm",
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "camo",
+      "args": {
+        "mode": "camo",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-pipe",
+      "args": {
+        "mode": "static",
+        "transport": "pipe",
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "fixed-calibrated",
+      "args": {
+        "mode": "fixed",
+        "transport": "shm",
+        "batch": 1,
+        "max-wait-us": 500,
+        "notify": "sleep-flag",
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "independent",
+      "args": {
+        "mode": "independent",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 3,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "fixed-calibrated",
+      "args": {
+        "mode": "fixed",
+        "transport": "shm",
+        "batch": 1,
+        "max-wait-us": 500,
+        "notify": "sleep-flag",
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-socket",
+      "args": {
+        "mode": "static",
+        "transport": "socket",
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "independent",
+      "args": {
+        "mode": "independent",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-pipe",
+      "args": {
+        "mode": "static",
+        "transport": "pipe",
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "drab",
+      "args": {
+        "mode": "drab",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "camo",
+      "args": {
+        "mode": "camo",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "jaco-x",
+      "args": {
+        "mode": "jaco-x",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-shm",
+      "args": {
+        "mode": "static",
+        "transport": "shm",
+        "seed": 4,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "drab",
+      "args": {
+        "mode": "drab",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "fixed-calibrated",
+      "args": {
+        "mode": "fixed",
+        "transport": "shm",
+        "batch": 1,
+        "max-wait-us": 500,
+        "notify": "sleep-flag",
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-socket",
+      "args": {
+        "mode": "static",
+        "transport": "socket",
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "jaco-x",
+      "args": {
+        "mode": "jaco-x",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "independent",
+      "args": {
+        "mode": "independent",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-pipe",
+      "args": {
+        "mode": "static",
+        "transport": "pipe",
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "static-shm",
+      "args": {
+        "mode": "static",
+        "transport": "shm",
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    },
+    {
+      "variant": "camo",
+      "args": {
+        "mode": "camo",
+        "transport": "pipe",
+        "batch": 16,
+        "max-wait-us": 500,
+        "seed": 5,
+        "generate-lines": 200000,
+        "deadline-us": 5000
+      }
+    }
+  ],
+  "fixed_reference": [
+    "shm",
+    1,
+    "sleep-flag",
+    500
+  ],
+  "executable_sha256": "06c3629242d6234c3a5dda579fe7ab6907690e2badbbc30dac2c49a14785e562",
+  "calibration_sha256": "19d898712621cecb78efe04df94496917a46bba00b32eba92ac28db104ce542c",
+  "power_mode": "Balanced"
+}

@@ -1,0 +1,100 @@
+{
+  "status": "ok",
+  "cell": {
+    "variant": "static-pipe",
+    "args": {
+      "mode": "static",
+      "transport": "pipe",
+      "seed": 2,
+      "generate-lines": 200000,
+      "deadline-us": 5000
+    }
+  },
+  "result": {
+    "schema": "kernivex.demo.v1",
+    "status": "ok",
+    "source": "generated",
+    "mode": "static",
+    "transport": "pipe",
+    "exec": "sync",
+    "lines": 200000,
+    "bytes": 9474702,
+    "checksum": "6174229354609854354",
+    "checksum_ok": true,
+    "summary_match": true,
+    "severity": {
+      "DEBUG": 19779,
+      "INFO": 150200,
+      "WARN": 19951,
+      "ERROR": 10070,
+      "unknown": 0
+    },
+    "top_status_codes": [
+      {
+        "code": 200,
+        "count": 150200
+      },
+      {
+        "code": 404,
+        "count": 19951
+      },
+      {
+        "code": 304,
+        "count": 19779
+      },
+      {
+        "code": 500,
+        "count": 10070
+      }
+    ],
+    "unknown_status": 0,
+    "logged_latency_us": {
+      "samples": 200000,
+      "mean": 25027.294,
+      "max": 50009
+    },
+    "ipc_latency_us": {
+      "p50": 5445.553,
+      "p95": 5896.75,
+      "p99": 6136.18,
+      "max": 6606.4,
+      "samples": 200000
+    },
+    "elapsed_ns": 2380056600,
+    "throughput_lines_per_s": 84031.615,
+    "deadline_misses": 147517,
+    "batches": 200000,
+    "controller": {
+      "decisions": 0,
+      "timer_overshoot_us": 0,
+      "feedback_us_total": 0.0,
+      "overhead_us_total": 0.0,
+      "deadline_guard_flushes": 0,
+      "final_batch": 1,
+      "final_wait_us": 0
+    },
+    "contention": {
+      "kind": "none",
+      "helper_threads": 0,
+      "mib_per_thread": 0,
+      "separate_process": false
+    },
+    "migration": {
+      "count": 0,
+      "rollbacks": 0,
+      "pause_us_total": 0.0,
+      "transport_end": "pipe",
+      "queue_backpressure_events": 0
+    },
+    "file_io": null,
+    "app_buffer_peak_bytes": 10502272,
+    "nt_syscalls": "unavailable",
+    "build": {
+      "compiler": "MSVC 19.52.37032.0",
+      "build_type": "Release",
+      "version": "0.18.0",
+      "milestone": "M18",
+      "git_commit": null
+    }
+  }
+}

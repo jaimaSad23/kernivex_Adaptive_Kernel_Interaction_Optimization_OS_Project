@@ -3,55 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KERNIVEX | Benchmark results</title>
+<title>KERNIVEX results desk</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/style.css">
-<script src="/static/app.js" defer></script>
-<script src="/static/run.js" defer></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark">K</span><div><strong>KERNIVEX</strong><small>Windows IPC optimization</small></div></div><span class="local">● Local only · whitelisted runs</span></header>
-<main>
-<section class="panel" id="runpanel">
-<div class="section-title"><div><h2>Run an experiment</h2><p>Starts one measured run on this laptop with the project's own programs. One run at a time; only the listed options can be chosen.</p></div></div>
-<form id="runform" class="filters">
-<label>Program<select id="r_kind"><option value="bench">Benchmark (synthetic messages)</option><option value="demo">Log-processing demo</option></select></label>
-<label>Policy<select id="r_mode"></select></label>
-<label>Transport<select id="r_transport"></select></label>
-<label class="bench-only">Workload<select id="r_workload"></select></label>
-<label>Contention<select id="r_contention"></select></label>
-<label>Ablation<select id="r_ablation"></select></label>
-<label id="r_messages_label">Messages<input id="r_messages" type="number" min="1000" max="200000" value="20000"></label>
-<label id="r_lines_label" hidden>Log lines<input id="r_lines" type="number" min="1000" max="200000" value="20000"></label>
-<label class="bench-only">Payload (bytes)<input id="r_size" type="number" min="1" max="16344" value="256"></label>
-<label>Batch<input id="r_batch" type="number" min="1" max="128" value="16"></label>
-<label>Max wait (µs)<input id="r_max_wait_us" type="number" min="0" max="100000" value="500"></label>
-<label>Seed<input id="r_seed" type="number" min="0" max="1000000" value="1"></label>
-<span class="buttons"><button type="submit" id="r_start">Start run</button><button type="button" id="r_cancel" disabled>Cancel</button></span>
-</form>
-<p id="r_status" role="status">Idle.</p>
-<div class="table-scroll"><table><thead><tr><th>Run</th><th>Program</th><th>Policy / transport</th><th>State</th><th>P50 (µs)</th><th>P99 (µs)</th><th>Throughput (/s)</th><th>Time (s)</th><th>Migrations</th><th>Integrity</th></tr></thead><tbody id="r_history"></tbody></table></div>
-</section>
-<div class="heading"><div><p class="eyebrow">PERFORMANCE EVALUATION</p><h1>Benchmark results</h1></div><label>Experiment<select id="experiment"></select></label></div>
-<p id="status" role="status">Loading curated experiments…</p>
-<section id="content" hidden>
-<div class="cards">
-<article><span>Accepted runs</span><strong id="accepted">—</strong><small>Integrity-checked measurements</small></article>
-<article><span>Workloads</span><strong id="workloads">—</strong><small>Measured workload types</small></article>
-<article><span>Policies</span><strong id="policies">—</strong><small>Comparison configurations</small></article>
-<article><span>Kernel ETW</span><strong class="muted">Unavailable</strong><small>Probe blocked · Win32 5</small></article>
+<a class="skip" href="#view">Skip to content</a>
+<div class="shell">
+  <aside class="rail" aria-label="Dashboard sections">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 24" width="64" height="24" aria-hidden="true">
+        <rect class="pk" x="0" y="8" width="8" height="8" rx="1.5"/>
+        <rect class="pk" x="12" y="8" width="8" height="8" rx="1.5"/>
+        <rect class="pk" x="24" y="8" width="8" height="8" rx="1.5"/>
+        <path class="funnel" d="M36 4 L44 10 L44 14 L36 20 Z"/>
+        <rect class="batch" x="46" y="4" width="18" height="16" rx="2.5"/>
+      </svg>
+      <p class="word">KERNIVEX</p>
+      <p class="tag">Adaptive I/O batching and IPC on Windows</p>
+    </div>
+    <nav class="pipe" id="nav" aria-label="Views"></nav>
+    <div class="rail-foot">
+      <button type="button" id="theme" class="ghost" aria-pressed="false">Dark theme</button>
+      <p class="fine">Local only. Reads results/curated; runs one whitelisted experiment at a time.</p>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="heading">
+        <h1 id="title" tabindex="-1">Overview</h1>
+        <p id="lede" class="lede"></p>
+      </div>
+      <div class="runpick">
+        <label for="runsel">Result set</label>
+        <select id="runsel"></select>
+        <p id="runmeta" class="fine" aria-live="polite"></p>
+      </div>
+    </header>
+    <main id="view" class="view" aria-live="polite"></main>
+  </div>
 </div>
-<section class="panel">
-<div class="section-title"><div><h2>Policy comparison</h2><p>Median across evaluation seeds; whiskers show the interquartile range.</p></div></div>
-<div class="filters"><label>Workload<select id="workload"></select></label><label>Payload<select id="size"></select></label><label>Metric<select id="metric"></select></label></div>
-<div class="chart-header"><span>Policy</span><span id="axislabel"></span></div>
-<div id="chart"></div>
-</section>
-<section class="panel">
-<div class="section-title"><div><h2>Paired P99 differences</h2><p>Treatment minus baseline · negative favors treatment · paired 95% bootstrap interval</p></div></div>
-<div class="table-scroll"><table><thead><tr><th>Treatment</th><th>Baseline</th><th>Pairs</th><th>Median Δ (µs)</th><th>95% interval (µs)</th><th>Interpretation</th></tr></thead><tbody id="pairs"></tbody></table></div>
-</section>
-<section class="panel"><h2>Experiment conditions</h2><dl id="meta"></dl></section>
-</section>
-</main>
-<footer>KERNIVEX · CSE323 Operating Systems · Native measured results</footer>
-</body></html>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="/static/kx.js"></script>
+<script src="/static/charts.js"></script>
+<script src="/static/views_results.js"></script>
+<script src="/static/views_live.js"></script>
+<script src="/static/boot.js"></script>
+</body>
+</html>

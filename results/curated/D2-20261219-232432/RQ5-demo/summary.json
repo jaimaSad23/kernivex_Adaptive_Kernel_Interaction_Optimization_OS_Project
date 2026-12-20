@@ -1,0 +1,386 @@
+{
+  "schema": "kernivex.demo_comparison.v1",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "variants": {
+    "camo": {
+      "elapsed_s": 1.4723181,
+      "p99_us": 6136.18,
+      "lines_per_s": 135840.21,
+      "runs": 5
+    },
+    "drab": {
+      "elapsed_s": 2.0554088,
+      "p99_us": 5838.367,
+      "lines_per_s": 97304.244,
+      "runs": 5
+    },
+    "fixed-calibrated": {
+      "elapsed_s": 0.8296919,
+      "p99_us": 1478.947,
+      "lines_per_s": 241053.336,
+      "runs": 5
+    },
+    "independent": {
+      "elapsed_s": 1.4805566,
+      "p99_us": 5723.329,
+      "lines_per_s": 135084.332,
+      "runs": 5
+    },
+    "jaco-x": {
+      "elapsed_s": 1.503442,
+      "p99_us": 5955.717,
+      "lines_per_s": 133028.078,
+      "runs": 5
+    },
+    "static-pipe": {
+      "elapsed_s": 2.4011061,
+      "p99_us": 6322.111,
+      "lines_per_s": 83294.945,
+      "runs": 5
+    },
+    "static-shm": {
+      "elapsed_s": 0.8256085,
+      "p99_us": 1379.443,
+      "lines_per_s": 242245.568,
+      "runs": 5
+    },
+    "static-socket": {
+      "elapsed_s": 9.3945293,
+      "p99_us": 13334.092,
+      "lines_per_s": 21288.986,
+      "runs": 5
+    }
+  },
+  "comparisons": [
+    {
+      "treatment": "camo",
+      "baseline": "fixed-calibrated",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 1.7462453231133148,
+        "ci_low": 1.6437064997817958,
+        "ci_high": 2.124318521376308,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 4.1079418800495535,
+        "ci_low": 3.869876080566237,
+        "ci_high": 4.628926780231427,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "camo",
+      "baseline": "static-pipe",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.6131832741585223,
+        "ci_low": 0.6010792263205723,
+        "ci_high": 0.7233369168855559,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.9609806100864055,
+        "ci_low": 0.914340327871393,
+        "ci_high": 1.0510097012258137,
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "treatment": "camo",
+      "baseline": "static-shm",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 1.7815542391061228,
+        "ci_low": 1.748130787906511,
+        "ci_high": 2.1201764516717065,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 4.317483970205901,
+        "ci_low": 4.2324145437389555,
+        "ci_high": 4.91369052581368,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "camo",
+      "baseline": "static-socket",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.1567207949417966,
+        "ci_low": 0.15185588270089578,
+        "ci_high": 0.18657769886001474,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.45563102459470056,
+        "ci_low": 0.37714418402768707,
+        "ci_high": 0.5083327758650532,
+        "verdict": "better"
+      }
+    },
+    {
+      "treatment": "drab",
+      "baseline": "fixed-calibrated",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 2.477315736118431,
+        "ci_low": 2.35311536921478,
+        "ci_high": 3.1954677841117953,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 3.8698690836251464,
+        "ci_low": 3.756056166989081,
+        "ci_high": 5.320825457008927,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "drab",
+      "baseline": "static-pipe",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.8604995878269219,
+        "ci_low": 0.8319369080997588,
+        "ci_high": 1.088066498365335,
+        "verdict": "inconclusive"
+      },
+      "p99_us": {
+        "median_ratio": 0.9327185999684322,
+        "ci_low": 0.8786634717422709,
+        "ci_high": 1.2081070708934538,
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "treatment": "drab",
+      "baseline": "static-shm",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 2.5274068270187167,
+        "ci_low": 2.4331271681552913,
+        "ci_high": 3.189237150538058,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 4.190509626805242,
+        "ci_low": 4.067260903245457,
+        "ci_high": 5.648153638823786,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "drab",
+      "baseline": "static-socket",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.21739550919619244,
+        "ci_low": 0.214368007968836,
+        "ci_high": 0.28065613510473936,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.4207678017986801,
+        "ci_low": 0.3734100990177268,
+        "ci_high": 0.5843147024934281,
+        "verdict": "better"
+      }
+    },
+    {
+      "treatment": "fixed-calibrated",
+      "baseline": "static-pipe",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.3486017517398536,
+        "ci_low": 0.32732036376170986,
+        "ci_high": 0.3656852524464473,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.23393246338129778,
+        "ci_low": 0.22705256555673314,
+        "ci_high": 0.2410207115054902,
+        "verdict": "better"
+      }
+    },
+    {
+      "treatment": "fixed-calibrated",
+      "baseline": "static-shm",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 1.020219905831935,
+        "ci_low": 0.9978611077688463,
+        "ci_high": 1.063529765282657,
+        "verdict": "inconclusive"
+      },
+      "p99_us": {
+        "median_ratio": 1.0615183084766824,
+        "ci_low": 1.030299768777832,
+        "ci_high": 1.0936821892032451,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "fixed-calibrated",
+      "baseline": "static-socket",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.08826288166090472,
+        "ci_low": 0.08434174955346335,
+        "ci_high": 0.09238625187711726,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.10981655143822316,
+        "ci_low": 0.0974563981316176,
+        "ci_high": 0.11314403710428876,
+        "verdict": "better"
+      }
+    },
+    {
+      "treatment": "independent",
+      "baseline": "fixed-calibrated",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 1.7844655347364484,
+        "ci_low": 1.7217896714365561,
+        "ci_high": 1.918319099370872,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 3.8698675476538376,
+        "ci_low": 3.7188694965708273,
+        "ci_high": 4.19050590227613,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "independent",
+      "baseline": "static-pipe",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.6220678113285204,
+        "ci_low": 0.6096714504113565,
+        "ci_high": 0.6483658968299649,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.9052874916965254,
+        "ci_low": 0.887449964607931,
+        "ci_high": 0.9609806100864055,
+        "verdict": "better"
+      }
+    },
+    {
+      "treatment": "independent",
+      "baseline": "static-shm",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 1.8205472598091528,
+        "ci_low": 1.7587261647326933,
+        "ci_high": 1.9142160215523538,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 4.190502025939642,
+        "ci_low": 3.908565385676428,
+        "ci_high": 4.317477262177237,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "independent",
+      "baseline": "static-socket",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.1575020703204062,
+        "ci_low": 0.15637461474520067,
+        "ci_high": 0.16380232632388755,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.4249754315301465,
+        "ci_low": 0.3734100990177268,
+        "ci_high": 0.4292252520831564,
+        "verdict": "better"
+      }
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "fixed-calibrated",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 1.7959554625036112,
+        "ci_low": 1.6910162910707296,
+        "ci_high": 1.9315676204350043,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 4.026998262953304,
+        "ci_low": 3.8315606381576504,
+        "ci_high": 4.4927911144134,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "static-pipe",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.6260732202755178,
+        "ci_low": 0.6183797192912548,
+        "ci_high": 0.6326226483702657,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.9514660558420172,
+        "ci_low": 0.9052874916965254,
+        "ci_high": 1.0200997490380566,
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "static-shm",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 1.827667108562957,
+        "ci_low": 1.798446159131602,
+        "ci_high": 1.9274362054577077,
+        "verdict": "worse"
+      },
+      "p99_us": {
+        "median_ratio": 4.317477262177237,
+        "ci_low": 4.149018566974026,
+        "ci_high": 4.769180024111181,
+        "verdict": "worse"
+      }
+    },
+    {
+      "treatment": "jaco-x",
+      "baseline": "static-socket",
+      "pairs": 5,
+      "elapsed_s": {
+        "median_ratio": 0.16083657712967322,
+        "ci_low": 0.15622665699516905,
+        "ci_high": 0.16291179248830828,
+        "verdict": "better"
+      },
+      "p99_us": {
+        "median_ratio": 0.44665336042379183,
+        "ci_low": 0.3734100990177268,
+        "ci_high": 0.49338282651717114,
+        "verdict": "better"
+      }
+    }
+  ],
+  "note": "ratio < 1 means the treatment was faster/lower than the baseline; verdict uses a 95% paired bootstrap CI of the median ratio"
+}

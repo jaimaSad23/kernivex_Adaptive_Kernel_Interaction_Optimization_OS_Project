@@ -1,22 +1,39 @@
-# M20 results dashboard
+# KERNIVEX results desk (proposal section 6.10, FR-20)
 
-From the project root with the existing Python venv active:
+From the project root, with the Python venv active:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_m20.ps1
 ```
-The script installs the existing declared Flask dependency if missing, runs read-only endpoint tests, checks for the completed standard experiment, and starts the dashboard at http://127.0.0.1:5000. Open the address in a browser. Ctrl+C stops the server. If port 5000 is in use, pass -Port 5001.
+The script runs the dashboard tests, checks that a completed standard result exists, and starts the server at http://127.0.0.1:5000. Open that address in a browser (press Ctrl+F5 once after an update). Ctrl+C stops the server. If port 5000 is busy, add `-Port 5001`.
 
-The dashboard reads M18 curated summary.json files under results/curated. Default selection prefers a complete standard dataset. Filter workload, payload and metric. Bar length is the median, white whiskers are the interquartile range (Q1–Q3); the paired table shows the provided seed-paired bootstrap intervals. These describe the observed experiments. They do not establish a general performance advantage. M19 access-denied result is recorded in the UI. No benchmark is launched and no raw ETL or arbitrary file is served.
+## What the page shows
 
-The test fixtures contain synthetic values only inside temporary directories. The live UI uses the laptop's native curated results. The original M18 benchmark binary remains unchanged.
+The proposal asks the dashboard to present optimization decisions, resource consumption, communication statistics and experimental comparisons, with clear experiment controls. Each is a view in the left-hand pipe:
 
-## Run panel (FR-20, added in Stage C2)
+| View | What it answers | Proposal item |
+|---|---|---|
+| Overview | For each research question (RQ1 to RQ5): how many workload and payload cells are better, worse or inconclusive | experimental comparisons |
+| Run an experiment | Start one benchmark or log-processing run; see latency, CPU, buffer memory, calls per message and controller decisions | experiment controls |
+| Policy comparison | Any metric for every policy, by workload and payload size, as bars and a policy by workload heat table | experimental comparisons |
+| Paired tests | P99 difference between two policies on the same seeds, with a 95% interval for every cell | experimental comparisons |
+| Resources and communication | Latency percentiles, throughput, CPU time, buffer peak, submissions, notifications and Win32 calls per message | resource consumption, communication statistics |
+| Optimization decisions | Migrations, rollbacks, pause time, controller time, forecast quality, ablations and system-load runs | optimization decisions |
+| Log-processing app | The practical application compared across transports and policies (RQ5) | practical application |
+| Platform and evidence | Windows features probed, what could not be measured (ETW), hashes that tie results to one build and calibration | reproducibility |
 
-The page now has a **Run an experiment** panel. Pick a program (benchmark or log-processing demo), a policy, a transport and the other listed options, then press **Start run**. The dashboard starts `kernivex_bench.exe` or `kernivex_demo.exe` from this project's `build` folder (or `build-m09`) and shows the P50/P99 latency, throughput, time, migrations and the integrity check for the finished run. The last 10 runs of the session are listed.
+Pick the result set at the top right. A Stage D2 run folder holds the `standard`, `ablation` and `contention` profiles and `RQ5-demo`; earlier M18 folders are still listed. Every chart has a Table button with the same numbers, tooltips work from the keyboard, and the light and dark themes follow the system setting (the button at the bottom of the left rail overrides it).
 
-Safety rules, all enforced by `dashboard/runner.py` and tested in `dashboard/test_dashboard.py`:
-- Only the listed options are accepted. Numbers have fixed ranges (for example 1000 to 200000 messages). Nothing typed in the browser becomes a file name, path or free-text command-line argument, and no shell is used.
-- One run at a time; a second request gets "409 a run is already in progress". **Cancel** stops the native program. A run that exceeds 300 seconds is stopped.
-- The server listens on 127.0.0.1 only, refuses other Host names, and a start request must be JSON with the header `X-Kernivex-Request: 1` (a web page on another site cannot send it).
-- A run started here is a quick live measurement. It is not written to `results/curated` and is not part of the evaluation evidence; use the experiment scripts for that.
-- Results are never invented: a native error, a timeout or a failed integrity check is shown as failed.
+## How to read the statistics
+- Bars show the median over seeds; whiskers show the middle half (Q1 to Q3).
+- A paired cell is "better" or "worse" only when its whole 95% interval lies on one side of zero (or of 1× in the application view). Otherwise it is "inconclusive".
+- Lighter tally bars on the overview (RQ1, RQ2) compare point estimates and are not statistical tests.
+- Nothing is computed that is not in the summary files, except counting cells and taking medians across workloads.
+
+## Safety rules (enforced in `app.py` and `runner.py`, tested in `test_dashboard.py`)
+- Local only: the server listens on 127.0.0.1 and refuses other Host names; start requests need JSON and the header `X-Kernivex-Request: 1`.
+- Result names are two safe path segments at most, links are refused, files are size limited, and only the known evidence files are read. `/api/platform` forwards a fixed list of fields; process ids, thread ids and machine or user names never leave the server.
+- Run requests use fixed option lists and number ranges, no shell, one run at a time, 300 second limit. A run started here is a live measurement only; it is not written to `results/curated`.
+- The page loads no outside script, font or image. Names from result files are inserted as text, never as markup.
+
+## Files
+`app.py`, `runner.py`, `test_dashboard.py`, and `static/`: `index.html`, `style.css`, `kx.js` (data and formats), `charts.js` (charts, tooltip, tables), `views_results.js`, `views_live.js`, `boot.js`. Each script runs in its own function scope.

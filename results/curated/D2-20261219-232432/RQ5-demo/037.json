@@ -1,0 +1,143 @@
+{
+  "status": "ok",
+  "cell": {
+    "variant": "independent",
+    "args": {
+      "mode": "independent",
+      "transport": "pipe",
+      "batch": 16,
+      "max-wait-us": 500,
+      "seed": 5,
+      "generate-lines": 200000,
+      "deadline-us": 5000
+    }
+  },
+  "result": {
+    "schema": "kernivex.demo.v1",
+    "status": "ok",
+    "source": "generated",
+    "mode": "independent",
+    "transport": "pipe",
+    "exec": "sync",
+    "lines": 200000,
+    "bytes": 9474668,
+    "checksum": "14039607696532826716",
+    "checksum_ok": true,
+    "summary_match": true,
+    "severity": {
+      "DEBUG": 19928,
+      "INFO": 150048,
+      "WARN": 20076,
+      "ERROR": 9948,
+      "unknown": 0
+    },
+    "top_status_codes": [
+      {
+        "code": 200,
+        "count": 150048
+      },
+      {
+        "code": 404,
+        "count": 20076
+      },
+      {
+        "code": 304,
+        "count": 19928
+      },
+      {
+        "code": 500,
+        "count": 9948
+      }
+    ],
+    "unknown_status": 0,
+    "logged_latency_us": {
+      "samples": 200000,
+      "mean": 25043.159,
+      "max": 50009
+    },
+    "ipc_latency_us": {
+      "p50": 1804.586,
+      "p95": 5555.008,
+      "p99": 6075.426,
+      "max": 6492.2,
+      "samples": 200000
+    },
+    "elapsed_ns": 1576346200,
+    "throughput_lines_per_s": 126875.683,
+    "deadline_misses": 29646,
+    "batches": 200000,
+    "controller": {
+      "decisions": 31,
+      "timer_overshoot_us": 1005,
+      "feedback_us_total": 24628.2,
+      "overhead_us_total": 137.2,
+      "deadline_guard_flushes": 2543,
+      "final_batch": 11,
+      "final_wait_us": 55
+    },
+    "contention": {
+      "kind": "none",
+      "helper_threads": 0,
+      "mib_per_thread": 0,
+      "separate_process": false
+    },
+    "migration": {
+      "count": 1,
+      "rollbacks": 0,
+      "pause_us_total": 626.4,
+      "transport_end": "shm",
+      "queue_backpressure_events": 120975
+    },
+    "camo": {
+      "model": "calibrated-m15",
+      "rate_bound": "holt-h10-q90",
+      "observations": 31,
+      "warmup": 17,
+      "insufficient_benefit": 11,
+      "hysteresis": 2,
+      "cooldown": 0,
+      "invalid": 0,
+      "approvals": 1,
+      "commits": 1,
+      "rollbacks": 0,
+      "last_rate_lo_msgs_per_s": 0.0,
+      "last_benefit_us_equivalent": 0.0,
+      "last_required_us_equivalent": 0.0,
+      "last_approved_benefit_us_equivalent": 769524.16,
+      "last_approved_required_us_equivalent": 31250.0,
+      "last_approved_rate_lo_msgs_per_s": 69414.09,
+      "last_affected_messages": 256,
+      "last_cpu_us": 0.0,
+      "last_observed_cost_us_equivalent": 160358.4,
+      "last_pair_ewma_us_equivalent": 58839.6,
+      "active_cooldown_us": 2000000
+    },
+    "forecast": {
+      "horizon_intervals": 10,
+      "observations": 31,
+      "errors": 21,
+      "mean_absolute_error_msgs_per_s": 47902.815,
+      "coverage_samples": 4,
+      "coverage_hits": 0,
+      "coverage": 0.0,
+      "shifts": 1,
+      "invalid": 0,
+      "ready": true,
+      "rate_center": 196318.716,
+      "rate_lower": 0.0,
+      "rate_upper": 397115.533,
+      "error_q90": 200796.816,
+      "mean_size": 47.839
+    },
+    "file_io": null,
+    "app_buffer_peak_bytes": 13652096,
+    "nt_syscalls": "unavailable",
+    "build": {
+      "compiler": "MSVC 19.52.37032.0",
+      "build_type": "Release",
+      "version": "0.18.0",
+      "milestone": "M18",
+      "git_commit": null
+    }
+  }
+}

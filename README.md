@@ -1,184 +1,496 @@
-# KERNIVEX
+# KERNIVEX — Adaptive I/O Batching and Dynamic IPC Optimization Runtime for Windows
 
-**A Predictive and Uncertainty-Aware Joint Optimization Runtime for Adaptive I/O Batching and Dynamic Interprocess Communication on Windows**
+**Developed by: Jaima Islam Sadia**
 
-CSE323 Operating Systems project · native Windows · C++20 · MSVC · CMake/Ninja
+**Student ID: 2322124042**
 
-> **Status (18 December 2026):**
-> - **M01 done** (locally verified, committed and pushed): MSVC x64 + CMake + Ninja build, 40/40 CTest tests, Windows capabilities verified (8/8 standalone, 11/11 integrated, I/O Ring read submission supported, ETW unverified). See `docs/environment_report.md`.
-> - **M02 locally verified on Windows (77/77 CTest tests, 17 Dec 2026); commit pending:** RAII owners for handles/sockets/views, QPC clock with overflow-safe conversions and a cross-process ordering test, structured errors, extended CLI parser, hardened JSON writer, stderr logging, and the ownership foundation for asynchronous I/O; 77 CTest tests passed; `docs/windows_api_reference.md`.
-> - **M03 locally verified (0.3.0):** 98/98 tests passed, 21 new tests passed three times. Frame codec, incremental parser, sequence validation, reusable buffers, budget and bounded queue. See `docs/development_status.md` section 13.
-> - **M04 locally verified (0.4.0):** 118/118 tests passed, all 20 new cases repeated three times. Secure sessions, process creation, independent control pipe, handshake and bounded cooperative shutdown. Git checkpoint not confirmed.
-> - **M05–M07 locally verified (0.7.0):** 133/133 full CTest tests passed on Windows, 15/15 transport cases, including three 100,000-message cross-process integrity tests. Git checkpoint not confirmed.
-> - **M08–M09 locally verified (0.9.0):** 151/151 tests passed on Windows after correcting the platform-header include order; paced workloads, measured benchmark results, static/fixed/queue-adaptive batching, four SHM notification policies.
-> - **M10–M10B locally verified (0.10.0):** 164/164 tests passed after the SDK compatibility fix. The verbose native I/O Ring test reported 20 reads, 5 submissions, 20 completions, zero IOCP completions and zero fallback. Real IOCP pipe/TCP and adaptive independent file reads are operational in the tested cases. No ETW syscall measurements yet.
-> - **M11–M12 locally verified (0.12.0):** 70/70 build steps, 178/178 CTest cases in 23.19 s. Real/generated log-processing, native I/O Ring/IOCP file order, DRAB feedback and timer calibration. Manual 20,000-line demo verified count, checksum and summary; 12 soft deadline misses and batch size 1 under measured timer guard.
-> - **M13 locally verified (0.13.0):** after a counter-invariant test correction, all 13 M13 cases passed (3.78 s), full 191/191 in 24.66 s. All six migration directions, precommit rollback/retry, ambiguous ACK, backpressure and 100 committed migrations passed. Manual 120000-record threshold run: 5 commits, 0 rollback, checksum true, zero deadline misses.
-> - **M14 locally verified (0.14.0):** all 7 M14 tests passed; full 198/198 in 30.74 s. Manual provisional CAMO: one committed migration, zero rollback, zero soft deadline misses, 120000 records and intact checksum.
-> - **M15 native-verified (0.15.0):** causal Holt forecasts, horizon-aligned residuals, empirical uncertainty bounds, measured calibration runner and optional calibrated CAMO. 205/205 tests passed and 64 native calibration runs completed. JACO-X, experiments, ETW and dashboard remain planned.
+**Course: CSE323 — Operating Systems Design**
 
----
+**Department: Electrical and Computer Engineering**
 
-## 1. What KERNIVEX is (in one paragraph)
+**Platform: Native Windows 10/11 x64 (C++20, Win32) with a local web dashboard**
 
-KERNIVEX is a reusable **user-space library** that helps **two cooperating Windows processes** send messages to each other efficiently. It can carry messages over three local transports (**named pipes**, **loopback TCP on 127.0.0.1**, and **shared memory**). It decides **how many messages to group into one send (batching)**, **how long to wait for a batch to fill**, **how many independent I/O operations may be outstanding**, **how to notify the other side**, and **when it is worth switching transport while running (live migration)**. A predictor forecasts the near-future workload from past observations only and estimates how uncertain that forecast is; the JACO-X optimizer scores whole configurations jointly and picks a safe one. A real **log-processing application** demonstrates the library, and a benchmark tool plus analyzer and a local dashboard show the results.
+KERNIVEX is a native Windows runtime that moves messages between two cooperating processes and keeps choosing the cheapest way to do it while the workload changes. It combines three interprocess transports (named pipes, loopback sockets and shared memory), adaptive I/O batching, live transport migration, I/O Completion Ports, short-term workload prediction and an uncertainty-aware joint optimizer called JACO-X. Every claim is backed by a reproducible benchmark, and every run is checked for message loss, duplication, reordering and corruption before it is accepted.
 
-## 2. What KERNIVEX is **not**
 
-- Not a new operating system, kernel driver, CPU scheduler or system-wide syscall interceptor.
-- Not a hard real-time system (no guaranteed deadlines; deadlines are *soft* and misses are measured).
-- No WSL, Docker, database, GPU or cloud computing. No administrator rights for normal use.
-- Not a claim of research novelty: the research gap is a **hypothesis** to be tested (see `docs/literature_review.md`).
+## Table of Contents
 
-## 3. Planned repository layout
+- [Research Questions](#research-questions)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Project Structure](#project-structure)
+- [Installation and Setup](#installation-and-setup)
+- [Build and Test](#build-and-test)
+- [Running the Programs](#running-the-programs)
+- [Dashboard](#dashboard)
+- [Reproducing the Experiments](#reproducing-the-experiments)
+- [Results](#results)
+- [Operating System Concepts Covered](#operating-system-concepts-covered)
+- [Tests](#tests)
+- [Troubleshooting](#troubleshooting)
+- [Security and Current Limitations](#security-and-current-limitations)
 
-Items marked *(M00)* exist now. Everything else is planned and will appear in later milestones.
+## Research Questions
+
+| ID | Question |
+| --- | --- |
+| RQ1 | Can adaptive I/O batching reduce submission overhead while keeping latency acceptable? |
+| RQ2 | Can workload-aware IPC migration beat a fixed IPC mechanism? |
+| RQ3 | Can jointly optimizing transport, batching, dispatch timing and queue depth beat optimizing each one independently? |
+| RQ4 | Can prediction and uncertainty estimation reduce unnecessary reconfiguration and improve stability? |
+| RQ5 | Does the framework give a measurable benefit in a practical application on resource-constrained Windows hardware? |
+
+The main hypothesis is that joint optimization can outperform independently tuned strategies under changing workloads. The project reports what was measured, including the cases where the hypothesis was not supported (see [Results](#results)).
+
+## Features
+
+### Communication runtime
+
+| Feature | Description |
+| --- | --- |
+| Three transports | Named pipes, local Winsock (loopback TCP) and shared memory, all behind one unified interface. Applications never touch transport-specific code. |
+| Process management | Creates, monitors and shuts down the producer and consumer processes with `CreateProcessW`, with controlled cleanup of every handle. |
+| Message framing | A 40-byte frame header with a CRC-32 checksum and sequence numbers. The receiver verifies integrity, order and completeness. |
+| Bounded resources | Memory budget, bounded queues, reusable buffer pool and backpressure, so a fast producer cannot overwhelm a slow consumer. |
+| Asynchronous I/O | Windows OVERLAPPED I/O with I/O Completion Ports and batched completion retrieval (`GetQueuedCompletionStatusEx`). Windows I/O Ring file reads are used where the OS supports them. |
+| Notification strategies | Individual and grouped wake-ups using events, so the synchronization overhead can be reduced and measured. |
+
+### Optimization policies
+
+| Policy mode | What it does |
+| --- | --- |
+| `static` | One message per send. The conventional baseline. |
+| `fixed` | Fixed-size batching. With a calibration table it becomes the best fixed configuration found on calibration workloads. |
+| `queue-adaptive` | Batch size follows queue length. |
+| `drab` | **DRAB**, Deadline and Resource-Aware Adaptive Batching. Adapts batch size and wait time using deadlines, operation cost and buffer capacity. |
+| `threshold-migration` | Moves between transports when a simple threshold is crossed. |
+| `camo` | **CAMO**, Cost-Aware Migration Optimization. Migrates only when the expected cumulative benefit exceeds the migration cost plus a stability margin, with minimum residency, hysteresis and cooldown. |
+| `independent` | Batching and migration optimized separately. |
+| `jaco` | Reactive joint optimization. |
+| `predictive` | Predictive joint optimization using a short-term forecast. |
+| `jaco-x` | **JACO-X**, the full system: prediction, uncertainty, empirical models and bounded configuration search over transport, batch size, wait time, queue depth and notification strategy. |
+
+JACO-X scores each candidate configuration `x = (m, b, t, q, w)` with the proposal's objective
+`J(x) = αL̂₉₉ + βŜ + γĈ + δM̂ + λD̂ + μK + ρU`, rejects infeasible candidates, and keeps the current validated configuration when the predicted gain is not reliable enough.
+
+### Live IPC migration
+
+The migration controller is an explicit state machine with a persistent, independent control channel:
+
+1. Select a candidate transport.
+2. Verify the replacement transport is available.
+3. Establish a migration epoch.
+4. Fix the final sequence number of the old transport.
+5. Flush pending transmissions.
+6. Obtain the receiver's acknowledgment of the switching boundary.
+7. Commit the new configuration.
+8. Resume communication.
+9. Validate ordering and integrity.
+
+Timeouts are bounded and the protocol rolls back safely before the commit stage. If the outcome cannot be determined safely, the session reports an error (exit code 6) instead of silently duplicating or corrupting data. All six directed transitions (pipe, socket and shared memory in every direction) are tested, together with repeated migration stress tests.
+
+### Measurement and evidence
+
+| Feature | Description |
+| --- | --- |
+| Benchmark runner | `kernivex_bench` runs 6 workloads (steady, bursty, mixed, alternating, deadline, slow-consumer) and prints JSON. |
+| Metrics | Throughput, mean latency, P95 and P99 latency, total time, submissions and notifications per message, Win32 call counts, CPU time, memory, deadline misses, migration overhead, decision overhead, prediction error and the four integrity counters. |
+| Ablation | `jaco-x` with one component removed at a time: no prediction, no uncertainty, no hysteresis, no migration, no grouped notification. |
+| Contention | Controlled CPU and memory load while a benchmark runs. |
+| Statistics | Calibration seeds are kept separate from held-out evaluation seeds. Policies are compared with paired bootstrap confidence intervals on P99 latency. |
+| Practical application | A multi-process log-processing pipeline (ingest, parse, classify, filter, aggregate, report) that runs over any transport and policy. |
+| Capability probe | Reports which Windows features this machine supports (for example I/O Ring) before relying on them. |
+
+### Dashboard
+
+| Section | Description |
+| --- | --- |
+| Overview | A ledger answering RQ1 to RQ5 from the loaded result set, with a better / worse / inconclusive verdict for each comparison. |
+| Policies | Compare every policy by workload and message size. |
+| Paired P99 | Forest plot of the paired P99 differences with 95% confidence intervals. |
+| Resources | CPU time, memory, submissions and notifications per message. |
+| Decisions | Optimizer decisions, controller overhead, ablation and contention results. |
+| Run lab | Start one whitelisted benchmark or demo run from the browser. |
+| Log-processing app | Application-level comparison of eight communication mechanisms. |
+| Platform and evidence | Machine capabilities and the tracing evidence, with the limits stated. |
+| Chart / Table toggle | Every chart has a table view. Light and dark themes are both validated for contrast and colour-blind safety. |
+
+## Technology Stack
+
+| Component | Technology |
+| --- | --- |
+| Language | C++20 |
+| Compiler | Microsoft Visual C++ (MSVC) |
+| Operating system interfaces | Win32 API and Winsock2 |
+| Asynchronous I/O | I/O Completion Ports, OVERLAPPED I/O, Windows I/O Ring (where supported) |
+| Build system | CMake and Ninja |
+| Automated tests | CTest (C++) and Python `unittest` |
+| Data analysis | Python, pandas, Matplotlib |
+| Dashboard | Flask, HTML, CSS and JavaScript (no CDN, no external fonts) |
+| Kernel tracing | Event Tracing for Windows (ETW), optional, needs administrator rights |
+| Version control | Git and GitHub |
+
+Main Windows interfaces used: `CreateProcessW`, `WaitForSingleObject`, `WaitForMultipleObjects`, `CreateNamedPipeW`, `ConnectNamedPipe`, `ReadFile`, `WriteFile`, `WSASend`, `WSARecv`, `CreateFileMappingW`, `MapViewOfFile`, `UnmapViewOfFile`, `CreateEventW`, `SetEvent`, `CreateIoCompletionPort`, `GetQueuedCompletionStatusEx`, `CancelIoEx`, `CreateWaitableTimerW`, `QueryPerformanceCounter`, `GetProcessTimes`, `GetProcessMemoryInfo`, Interlocked operations, and `CreateIoRing`, `BuildIoRingReadFile`, `SubmitIoRing` where available. Full list: [`docs/windows_api_reference.md`](docs/windows_api_reference.md).
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    W[Workload generator or log reader] --> O[JACO-X optimizer]
+    F[Holt forecaster and uncertainty band] --> O
+    C[Calibration table] --> O
+    O -->|batch, wait, depth, notification| B[Adaptive batching engine: DRAB]
+    O -->|migrate?| M[Migration engine: CAMO and state machine]
+    B --> T{Unified transport interface}
+    M --> T
+    T --> P[Named pipe]
+    T --> S[Loopback socket]
+    T --> H[Shared memory]
+    P --> R[Consumer process]
+    S --> R
+    H --> R
+    R --> V[Integrity check: CRC, sequence, order]
+    M <-->|control channel| R
+    R --> X[Telemetry: latency, CPU, memory, calls]
+    X --> F
+    X --> D[Results JSON]
+    D --> A[Python analysis and plots]
+    A --> U[Flask dashboard]
+```
+
+The producer runs the optimizer. The consumer verifies every frame and sends feedback on a separate control channel, which is also the channel that coordinates migration. Telemetry feeds both the forecaster and the saved results.
+
+## Project Structure
+
+```text
+kernivex_Adaptive_Kernel_Interaction_Optimization_OS_Project/
+├── README.md
+├── include/kernivex/             # Public C++ headers
+│   ├── core/  io/  memory/  optimization/  process/
+│   └── protocol/  runtime/  telemetry/  transport/  workload/
+├── src/
+│   ├── core/                     # Errors, CLI parsing, clock, JSON writer, logging
+│   ├── process/                  # Child processes, control channel, sessions
+│   ├── transport/                # Pipe, socket and shared-memory transports
+│   ├── protocol/                 # Frame header, CRC-32, frame parser
+│   ├── memory/                   # Memory budget, bounded queue, buffer pool
+│   ├── io/                       # Completion port, overlapped operations, file reader
+│   ├── optimization/             # DRAB, CAMO, JACO-X, forecaster, calibration, threshold policy
+│   ├── runtime/                  # Benchmark, data session, migration, contention, log records
+│   ├── telemetry/                # Capability probes, histograms, process statistics
+│   └── workload/                 # Deterministic workload generator
+├── apps/
+│   ├── bench/                    # kernivex_bench: benchmark runner
+│   ├── demo/                     # kernivex_demo: log-processing application
+│   ├── consumer/                 # kernivex_consumer: child process
+│   └── load/                     # kernivex_load: CPU and memory contention helper
+├── tests/                        # C++ unit, integration, migration, fault-injection tests
+├── probes/                       # Windows capability probe
+├── tools/etw/                    # Optional ETW probe (needs administrator rights)
+├── scripts/
+│   ├── run_benchmarks.py         # Benchmark campaign runner
+│   ├── analyze_results.py        # Paired bootstrap analysis
+│   ├── calibrate.py              # Best fixed configuration from calibration runs
+│   ├── plot_results.py           # Figures
+│   ├── run_demo_comparison.py    # Log-processing comparison (8 mechanisms)
+│   ├── run_final_evaluation.ps1  # Full evaluation, start to finish
+│   ├── package_final_evidence.py # Evidence zip
+│   └── verify_*.ps1              # Per-stage verification scripts
+├── dashboard/
+│   ├── app.py  runner.py         # Flask server and run launcher
+│   ├── test_dashboard.py         # 22 dashboard tests
+│   └── static/                   # index.html, style.css, kx.js, charts.js, views_*.js, boot.js
+├── benchmarks/
+│   ├── profiles/experiments.json # Experiment definitions
+│   └── calibration/              # Calibration tables
+├── results/curated/              # Small reviewed evidence that is committed
 
 ```
-CMakeLists.txt                 root build file (M01)
-probes/                        standalone capability probe, verified locally (M01)
-scripts/check_environment.ps1  read-only environment check (M01)
-README.md                      this file (M00)
-.gitignore                     (M00)
-requirements.txt               Python packages for the dashboard (M00)
-docs/                          specification and guides (M00)
-  project_spec.md  proposal.md  architecture.md  requirements.md
-  algorithms.md    migration_protocol.md  testing.md
-  literature_review.md  beginner_guide.md  development_status.md
-  environment_report.md        verified environment and capabilities (M01)
-  windows_api_reference.md     Windows APIs used and planned (M02)
-include/kernivex/              public C++ headers (planned)
-src/                           library implementation (planned)
-apps/demo/                     log-processing demo -> build/kernivex_demo.exe (M11, locally verified)
-apps/bench/                    benchmark tool      -> build/kernivex_bench.exe (CLI exists)
-apps/consumer/                 internal child      -> build/kernivex_consumer.exe (M04)
-tests/                         unit and integration tests run by CTest (planned)
-benchmarks/                    benchmark profiles and calibration inputs (planned)
-scripts/                       benchmark runner and analyzer (Python, planned)
-dashboard/                     Flask dashboard on localhost (planned)
-results/curated/               small curated evidence that IS committed (planned)
-```
 
-## 4. Build and run commands
+Build folders, virtual environments, executables, private logs and `__pycache__` are local files, not source code, and are not committed.
 
-The build and runtime are locally verified through M17. M18 awaits native verification. Python experiment tools and dashboard remain planned.
+## Installation and Setup
+
+These instructions use Windows PowerShell. Run commands from the project root unless a different folder is given.
+
+### 1. Requirements
+
+- Windows 10 or 11, x64
+- Visual Studio with the **Desktop development with C++** workload (MSVC x64 tools) and Windows SDK 10.0.26100
+- CMake 3.25 or newer and Ninja
+- Python 3.10 or newer
+- About 8 GB of RAM. No GPU, cloud or external dataset is needed.
+
+Check the tools:
 
 ```powershell
-# In a 64-bit (x64) Visual Studio Developer PowerShell, from the repository root
-# (how to open one: docs/beginner_guide.md Part C.0). `cl` must say "for x64".
+cmake --version
+ninja --version
+python --version
+```
+
+### 2. Open a compiler-ready terminal
+
+The compiler is only on the PATH inside a Visual Studio developer prompt. Open **x64 Native Tools Command Prompt for VS**, go to the project folder, then start PowerShell:
+
+```bat
+cd /d D:\kernivex_Adaptive_Kernel_Interaction_Optimization_OS_Project
+powershell
+```
+
+### 3. Create the Python environment (first time only)
+
+Do this **after** the compiler terminal is open, so the compiler path is not lost.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Every later session, activate it again before running Python tools:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 4. Check the machine
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check_environment.ps1
+```
+
+This reports the Windows build, compiler, SDK, CMake, Ninja and Python versions.
+
+## Build and Test
+
+```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-ctest --test-dir build -L m02 --output-on-failure   # only the M02 tests
-ctest --test-dir build -L m03 --output-on-failure   # only the M03 tests
-ctest --test-dir build -L m04 --repeat until-fail:3 --output-on-failure
-ctest --test-dir build -L transport --output-on-failure
-ctest --test-dir build -L benchmark --output-on-failure
-
-.\build\kernivex_bench.exe --help
-.\build\kernivex_demo.exe --help
-
-.\build\kernivex_bench.exe --probe-capabilities
-.\build\capability_probe.exe
-
-# M08–M09 benchmark smoke runs:
-.\build\kernivex_bench.exe --mode static --transport pipe --messages 1000 --json
-.\build\kernivex_bench.exe --mode fixed --transport socket --workload bursty --batch 16 --messages 10000 --json
-.\build\kernivex_bench.exe --mode queue-adaptive --transport shm --notify grouped --messages 10000 --json
-
-# M10–M10B:
-.\build\kernivex_bench.exe --mode fixed --transport pipe --exec iocp --batch 16 --messages 10000 --json
-.\build\kernivex_bench.exe --mode fixed --transport socket --exec iocp --batch 16 --messages 10000 --json
-ctest --test-dir build -R m10b_ring_group_or_fallback -V
-
-# M11–M12 (native verification passed):
-.\build\kernivex_demo.exe --generate-lines 20000 --mode fixed --transport pipe --exec iocp --batch 16 --json
-# For an existing UTF-8/ASCII log file in the documented format:
-.\build\kernivex_demo.exe --input logs.txt --mode drab --transport shm --file-backend ioring --queue-depth 8 --json
-.\build\kernivex_bench.exe --mode drab --transport shm --messages 10000 --workload bursty --deadline-us 5000 --json
-ctest --test-dir build -R m11_file_order_ring_and_iocp -V
-ctest --test-dir build -R m12_timer_calibration -V
-
-# Planned (not implemented yet):
-python scripts\run_benchmarks.py --profile smoke --repeats 1
-python scripts\analyze_results.py --input results\raw --output results\curated
-python dashboard\app.py        # then open http://127.0.0.1:5000
 ```
 
-The full command-line contract is in `docs/project_spec.md` §6.
+Expected result:
 
-## 5. Documentation map
+```text
+100% tests passed, 0 tests failed out of 244
+```
 
-| Document | What it answers |
-|---|---|
-| `docs/project_spec.md` | The single summary of scope, CLI contract, roadmap and risks |
-| `docs/proposal.md` | Short faculty proposal |
-| `docs/requirements.md` | Numbered functional and non-functional requirements |
-| `docs/architecture.md` | Modules, threads, data formats, state machines and invariants |
-| `docs/algorithms.md` | DRAB, CAMO, the forecaster/uncertainty estimator and JACO-X |
-| `docs/migration_protocol.md` | How a live transport switch works without losing messages |
-| `docs/testing.md` | Test plan, benchmark plan, baselines and ablations |
-| `docs/literature_review.md` | Verified references and the research-gap hypothesis |
-| `docs/beginner_guide.md` | Plain-English concepts and viva questions |
-| `docs/environment_report.md` | The laptop's verified toolchain and Windows capabilities |
-| `docs/windows_api_reference.md` | Every Windows API used or planned, with ownership rules and Microsoft links |
-| `docs/development_status.md` | What is actually verified, with evidence |
+The build produces four programs in `build\`: `kernivex_bench.exe`, `kernivex_demo.exe`, `kernivex_consumer.exe` and `kernivex_load.exe`.
 
-## 6. Honesty and academic-integrity rules
+Use `--parallel 2` on an 8 GB machine; more jobs can run out of memory.
 
-- Results and screenshots are never invented. Benchmark numbers appear only after they are produced on the author's laptop.
-- A feature counts as *working* only when `docs/development_status.md` shows local evidence for it.
-- This project was developed with help from an AI assistant (Claude). The author is responsible for understanding and being able to explain every claimed feature; follow your university's AI-use policy and disclose this assistance where required.
+## Running the Programs
 
-## 7. License
-
-Not yet chosen. Until a license file is added, all rights are reserved by the author.
-
-### M13 Windows verification (passed)
+### Benchmark
 
 ```powershell
-ctest --test-dir build-m09 -L m13 --output-on-failure
-.\build-m09\kernivex_bench.exe --mode threshold-migration --transport pipe --workload alternating --messages 120000 --deadline-us 5000 --json
+.\build\kernivex_bench.exe --mode fixed --transport pipe --workload steady --size 256 --messages 20000 --batch 16 --max-wait-us 500 --seed 1 --json
 ```
-The threshold baseline is synchronous only. Migration count depends on measured enqueue-attempt rate; a zero count is not proof of a fault. See the explicit native tests for all six transport pairs.
 
-### M14 CAMO verification (passed)
+| Option | Values |
+| --- | --- |
+| `--mode` | `static`, `fixed`, `queue-adaptive`, `drab`, `threshold-migration`, `camo`, `independent`, `jaco`, `predictive`, `jaco-x` |
+| `--transport` | `pipe`, `socket`, `shm` |
+| `--workload` | `steady`, `bursty`, `mixed`, `alternating`, `deadline`, `slow-consumer` |
+| `--size` | Message size in bytes |
+| `--messages` | Number of messages |
+| `--batch`, `--max-wait-us` | Batch size and maximum batching delay |
+| `--calibration` | Calibration table, for the model-based modes |
+| `--ablation` | Only valid with `jaco-x` |
+| `--seed` | Random seed, for repeatable workloads |
+| `--json` | Machine-readable output |
+
+Rules the program enforces: `static` requires `--batch 1`, and `static` and `queue-adaptive` require `--max-wait-us 0`.
+
+### Log-processing application
 
 ```powershell
-ctest --test-dir build-m09 -L m14 -V
-.\build-m09\kernivex_bench.exe --mode camo --transport pipe --workload alternating --messages 120000 --deadline-us 5000 --json
+.\build\kernivex_demo.exe --generate-lines 20000 --mode jaco-x --transport pipe --calibration .\benchmarks\calibration\default.json --json
 ```
-CAMO without a calibration file reports its provisional model in JSON and can decide not to migrate. No speedup claim yet.
 
+The demo generates a log, sends it from a producer process to a consumer process through the chosen transport, and produces classified, filtered and aggregated results.
 
-### M15 calibration and causal forecasting (native gate pending)
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success |
+| 1 | Runtime error |
+| 2 | Usage error (bad option) |
+| 3 | Integrity failure (loss, duplication, ordering or checksum error) |
+| 4 | Timeout |
+| 5 | Capability unsupported on this machine |
+| 6 | Migration outcome ambiguous |
+
+## Dashboard
+
+Activate the virtual environment, then start the local server:
 
 ```powershell
-ctest --test-dir build-m09 -L m15 -V
-python .\scripts\calibrate.py --self-test
-python .\scripts\calibrate.py --bench .\build-m09\kernivex_bench.exe --output .\benchmarks\calibration\default.json --messages 6000 --seeds 1000
-.\build-m09\kernivex_bench.exe --mode camo --transport pipe --workload alternating --messages 120000 --deadline-us 5000 --calibration .\benchmarks\calibration\default.json --json
+python .\dashboard\app.py
 ```
 
-Run the full suite before calibrating. The quick sweep uses 64 native fixed
-runs (32 profiles); raw JSONL and machine-specific model are generated locally.
-The explicit calibration path is required to use measured models at M15.
-CAMO reports causal forecast readiness, errors, coverage and shifts.
-A zero migration count can be valid. Compare repeated evaluation runs with
-disjoint seeds before drawing conclusions.
+Open <http://127.0.0.1:5000> and press **Ctrl+F5** the first time so the browser loads the newest files. Pick a result set (for example the `D2-…` set) from the selector in the header.
 
-### M16 comparison modes
+The dashboard is local only:
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_m16.ps1` from the project root in x64 Developer PowerShell. This uses the existing M15 calibration and compares independent, reactive JACO and predictive JACO under matching caps. See docs/development_status.md section 22 for the objective and measured proxies.
+- It accepts requests only for `127.0.0.1` and `localhost`.
+- Starting a run needs a custom request header, JSON, and a body under 4096 bytes.
+- Only whitelisted programs, modes and number ranges can be launched, one run at a time.
+- A strict content policy blocks external scripts, styles, fonts and images.
 
-### M17 JACO-X
+## Reproducing the Experiments
 
-Use `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_m17.ps1` from the project root in x64 Developer PowerShell. It uses the existing M15 calibration, runs CTest and saves matched IPC and file comparisons to logs. See docs/development_status.md sections 22.1 and 23 for the M16 results and M17 model assumptions.
+Run these on an idle, plugged-in laptop.
 
-### M18 repeatable experiments
+| Goal | Command |
+| --- | --- |
+| Rehearsal (about one fifth of the work) | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_final_evaluation.ps1 -Quick` |
+| Full final evaluation | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_final_evaluation.ps1` |
+| Application comparison (8 mechanisms, same log) | `python .\scripts\run_demo_comparison.py --repeats 5 --lines 200000 --output <new folder>` |
+| Redraw figures | `python .\scripts\plot_results.py --input results\curated\<folder>` |
 
-Use `scripts/verify_m18.ps1` to build, test and run the smoke matrix, then run with `-ProfileName standard` for the repeated evaluation. See `benchmarks/profiles/README.md`. The curated M17 summary is in `results/curated/evidence/M17-windows-summary.csv`.
+The full evaluation does the following, in order:
 
-### M20 results dashboard
+1. Checks the environment and runs the 244 tests.
+2. Calibrates (192 native runs) and writes `benchmarks\calibration\final.json`.
+3. Runs the standard profile (720 runs), the ablation profile (420 runs) and the contention profile (270 runs).
+4. Runs the application comparison (5 seeds of 200,000 log lines).
+5. Records the capability and ETW evidence.
+6. Analyzes everything, draws the figures and packs an evidence zip.
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_m20.ps1` with the venv active. It uses the existing 720-run M18 summary. Open http://127.0.0.1:5000. See dashboard/README.md.
+Calibration workloads and held-out evaluation seeds are kept separate. A run is accepted only if it shows zero loss, duplication, ordering errors and checksum failures.
+
+## Results
+
+All numbers below come from the final evaluation (D2): **1,410 runs, all accepted, 0 issues**, plus the application comparison. The machine used the Windows *Balanced* power plan, so absolute times are not best-case. Comparisons between policies were all run under the same conditions.
+
+### Paired P99 latency, standard profile
+
+Each comparison covers 12 cells (6 workloads × 2 message sizes). A cell is **better** if the whole 95% interval is below zero, **worse** if the whole interval is above zero, otherwise **inconclusive**.
+
+| Comparison | Better | Worse | Inconclusive |
+| --- | ---: | ---: | ---: |
+| JACO vs independent optimization | 0 | 8 | 4 |
+| Predictive vs reactive JACO | 3 | 0 | 9 |
+| JACO-X vs predictive | 6 | 0 | 6 |
+| JACO-X vs best fixed calibrated configuration | 0 | 6 | 6 |
+
+### Component and application results
+
+| Question | Finding |
+| --- | --- |
+| RQ1 batching | Calibrated fixed batching reduced submissions per message against static pipe in all 12 cells. |
+| RQ2 migration | Threshold migration against static pipe on P99: 4 better, 8 worse. |
+| RQ4 ablation | Removing one JACO-X component at a time gave no consistent win. Removing prediction or hysteresis was worse in 2 of 12 cells, removing migration was better in 2 and worse in 2, and removing uncertainty changed nothing clearly. |
+| RQ5 application | In the log-processing application, JACO-X was faster than static pipe and static socket, and slower than static shared memory and calibrated fixed batching. |
+
+Application comparison (median of 5 seeds, 200,000 lines):
+
+| Mechanism | Elapsed time | P99 (µs) | Lines per second |
+| --- | ---: | ---: | ---: |
+| static shared memory | 0.826 s | 1379.4 | 242,246 |
+| fixed (calibrated) | 0.830 s | 1478.9 | 241,053 |
+| independent | 1.481 s | 5723.3 | 135,084 |
+| CAMO | 1.472 s | 6136.2 | 135,840 |
+| JACO-X | 1.503 s | 5955.7 | 133,028 |
+| DRAB | 2.055 s | 5838.4 | 97,304 |
+| static pipe | 2.401 s | 6322.1 | 83,295 |
+| static socket | 9.395 s | 13334.1 | 21,289 |
+
+### What this means
+
+- Batching and choosing a suitable transport are large, clear improvements over naive one-message-per-call communication.
+- The central hypothesis was **not supported** on the test laptop. The full JACO-X system did not beat a well-calibrated fixed configuration, and joint control was worse than independent control in most cells. Prediction and the uncertainty term helped against the other adaptive policies in some cells and hurt in none.
+- Many comparisons are inconclusive and are reported as inconclusive.
+- This is a valid result for a project that promised "performance improvements will be established through measurement rather than assumed". The documents explain the likely reasons and the conditions where each technique does help.
+
+## Operating System Concepts Covered
+
+- User-mode and kernel-mode interaction, and the cost of system calls
+- Process creation and management
+- Interprocess communication: pipes, sockets and shared memory
+- Multithreading, synchronization, atomic operations and race conditions
+- Deadlock avoidance (bounded waits, flush at ring-full, migration timeouts)
+- Resource allocation, memory mapping and buffer management
+- I/O request scheduling and asynchronous I/O
+- Performance monitoring and optimization
+
+The system performs application-level I/O scheduling. It does not replace the Windows CPU scheduler.
+
+## Tests
+
+| Layer | What is checked |
+| --- | --- |
+| C++ unit and integration (CTest, 244 tests) | Clock, errors, handles, JSON, operations, memory budget, buffer pool, framing and CRC, sessions, all three transports, benchmark runner, I/O and completion ports, migration (all six directions and stress), CAMO, forecaster, DRAB, JACO-X, capability probes |
+| Fault injection | Partial transfers, peer shutdown, migration timeouts, corrupted frames, interrupted operations |
+| Integrity | No message loss, duplication, ordering error or data corruption in supported normal operation |
+| Resource leaks | Handles and memory are checked after sessions end |
+| Experiment tools (Python) | Analysis, calibration, runner and plot scripts |
+| Dashboard (22 tests) | API routes, path safety, whitelisting, no process or machine details exposed, no inline scripts or styles |
+
+Run everything:
+
+```powershell
+ctest --test-dir build --output-on-failure
+python .\dashboard\test_dashboard.py
+```
+
+Per-stage scripts such as `scripts\verify_m20.ps1` run the relevant checks and start the dashboard once as a smoke test.
+
+## Troubleshooting
+
+### `'ninja' was not found` or the compiler is not found
+
+The compiler terminal lost its PATH, usually because a virtual environment was created or activated first. Open a new **x64 Native Tools Command Prompt for VS**, start `powershell`, build, and only then activate `.venv`.
+
+### PowerShell says a script is not digitally signed, or flags are not recognised
+
+Start scripts through PowerShell with the bypass option, never by typing the flags alone:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_final_evaluation.ps1 -Quick
+```
+
+### The dashboard shows empty drop-down boxes or old pages
+
+Press **Ctrl+F5**. If you updated from an older version, delete the removed files:
+
+```powershell
+del dashboard\static\app.js
+del dashboard\static\run.js
+```
+
+### The dashboard says a run argument is invalid
+
+Some options are tied together by the program: `--ablation` only with `jaco-x`, `--batch 1` for `static`, `--max-wait-us 0` for `static` and `queue-adaptive`. The run lab applies these rules for you.
+
+### A benchmark exits with code 5
+
+The machine does not support a requested capability (for example Windows I/O Ring). Run the capability probe and choose a supported configuration.
+
+### The build runs out of memory
+
+Use at most two build jobs: `cmake --build build --parallel 2`.
+
+### The ETW trace is blocked (error 5)
+
+Kernel tracing needs administrator rights, which the project does not use. This is expected and recorded in the evidence. See [Security and Current Limitations](#security-and-current-limitations).
+
+## Security and Current Limitations
+
+- The runtime supports **two cooperating processes** and a unified communication API. Extra producers and fairness mechanisms are future work.
+- Deadlines are **soft** latency goals, not hard real-time guarantees.
+- Communication resources are local and restricted to the cooperating processes. Inputs from the network or from files are validated, and frames with a bad checksum or sequence are rejected.
+- There is no arbitrary process-crash recovery and no distributed exactly-once delivery. If a migration cannot be completed safely, the session reports a failure rather than risking duplicates or corruption.
+- **Kernel system-call and context-switch counts are not available.** They need an ETW trace, Windows refused it without administrator rights (Win32 error 5), and the project forbids administrator use. Win32 call counts, I/O submissions and completion retrievals are measured and reported instead, and the gap is documented. Win32 calls and kernel system calls are never presented as the same thing.
+- The results come from one laptop on the Balanced power plan. Other hardware may behave differently.
+- The dashboard runs only on `127.0.0.1` and launches only whitelisted runs.
+- Only documented Windows APIs are used. There is no kernel driver, no undocumented system call and no change to the operating system.
+- The novelty of the combined algorithm has been checked only against a targeted literature review, and no formal novelty claim is made.
+- Keep private logs, build folders, virtual environments and executables out of source control.
+
+

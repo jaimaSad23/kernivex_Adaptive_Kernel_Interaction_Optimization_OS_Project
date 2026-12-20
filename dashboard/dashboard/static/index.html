@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KERNIVEX results desk</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<div class="shell">
+  <aside class="rail" aria-label="Dashboard sections">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 24" width="64" height="24" aria-hidden="true">
+        <rect class="pk" x="0" y="8" width="8" height="8" rx="1.5"/>
+        <rect class="pk" x="12" y="8" width="8" height="8" rx="1.5"/>
+        <rect class="pk" x="24" y="8" width="8" height="8" rx="1.5"/>
+        <path class="funnel" d="M36 4 L44 10 L44 14 L36 20 Z"/>
+        <rect class="batch" x="46" y="4" width="18" height="16" rx="2.5"/>
+      </svg>
+      <p class="word">KERNIVEX</p>
+      <p class="tag">Adaptive I/O batching and IPC on Windows</p>
+    </div>
+    <nav class="pipe" id="nav" aria-label="Views"></nav>
+    <div class="rail-foot">
+      <button type="button" id="theme" class="ghost" aria-pressed="false">Dark theme</button>
+      <p class="fine">Local only. Reads results/curated; runs one whitelisted experiment at a time.</p>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="heading">
+        <h1 id="title" tabindex="-1">Overview</h1>
+        <p id="lede" class="lede"></p>
+      </div>
+      <div class="runpick">
+        <label for="runsel">Result set</label>
+        <select id="runsel"></select>
+        <p id="runmeta" class="fine" aria-live="polite"></p>
+      </div>
+    </header>
+    <main id="view" class="view" aria-live="polite"></main>
+  </div>
+</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="/static/kx.js"></script>
+<script src="/static/charts.js"></script>
+<script src="/static/views_results.js"></script>
+<script src="/static/views_live.js"></script>
+<script src="/static/boot.js"></script>
+</body>
+</html>
