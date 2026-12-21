@@ -1,20 +1,16 @@
 # KERNIVEX — Adaptive I/O Batching and Dynamic IPC Optimization Runtime for Windows
 
 **Developed by: Jaima Islam Sadia**
-
 **Student ID: 2322124042**
-
 **Course: CSE323 — Operating Systems Design**
-
 **Department: Electrical and Computer Engineering**
-
 **Platform: Native Windows 10/11 x64 (C++20, Win32) with a local web dashboard**
 
 KERNIVEX is a native Windows runtime that moves messages between two cooperating processes and keeps choosing the cheapest way to do it while the workload changes. It combines three interprocess transports (named pipes, loopback sockets and shared memory), adaptive I/O batching, live transport migration, I/O Completion Ports, short-term workload prediction and an uncertainty-aware joint optimizer called JACO-X. Every claim is backed by a reproducible benchmark, and every run is checked for message loss, duplication, reordering and corruption before it is accepted.
 
-##Video Demo##
+## Project Video Demo
+[![Watch the REACTOR project demo](assets/reactor-editorial-dark.svg)](https://youtu.be/05lmJTao0w4?si=5Z0mO9evhgAvkmfE)
 
-https://github.com/user-attachments/assets/fe88e02f-847b-4feb-980c-d1ab3c0c301a
 
 ## Table of Contents
 
@@ -493,7 +489,6 @@ Kernel tracing needs administrator rights, which the project does not use. This 
 - The results come from one laptop on the Balanced power plan. Other hardware may behave differently.
 - The dashboard runs only on `127.0.0.1` and launches only whitelisted runs.
 - Only documented Windows APIs are used. There is no kernel driver, no undocumented system call and no change to the operating system.
-- The novelty of the combined algorithm has been checked only against a targeted literature review, and no formal novelty claim is made.
-- Keep private logs, build folders, virtual environments and executables out of source control.
+
 
 
